@@ -15,8 +15,8 @@ const FOUNDER_URL = 'https://github.com/dharmeshgurnani';
 const CANONICAL = '<link rel="canonical">';
 const OG_URL = '<meta property="og:url">';
 
-const SCRIPT = /<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script\s*>/gi;
-const TAG = /<(link|meta)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
+// One pass over the markup. Comments and <script> elements are consumed whole, so nothing inside them is read as a tag.
+const TOKEN = /<!--[\s\S]*?-->|<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script(?:[\s/][^>]*)?>|<(link|meta)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
 const ATTR = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
 function decodeEntities(text) {
@@ -42,22 +42,20 @@ function parseAttrs(raw) {
 }
 
 function extractSeo(html) {
-  const ldBlocks = [];
-  const markup = html.replace(/<!--[\s\S]*?-->/g, '').replace(SCRIPT, (_, rawAttrs, body) => {
-    const type = (parseAttrs(rawAttrs).get('type') ?? '').trim().toLowerCase();
-    if (type === 'application/ld+json') ldBlocks.push(body);
-    return '';
-  });
-
   const canonicals = [];
   const ogUrls = [];
-  for (const [, tag, rawAttrs] of markup.matchAll(TAG)) {
-    const attrs = parseAttrs(rawAttrs);
-    if (tag.toLowerCase() === 'link') {
-      const rel = (attrs.get('rel') ?? '').toLowerCase().split(/\s+/);
-      if (rel.includes('canonical')) canonicals.push(attrs.get('href') ?? '');
-    } else if ((attrs.get('property') ?? '').toLowerCase() === 'og:url') {
-      ogUrls.push(attrs.get('content') ?? '');
+  const ldBlocks = [];
+  for (const [, scriptAttrs, scriptBody, tag, tagAttrs] of html.matchAll(TOKEN)) {
+    if (scriptAttrs !== undefined) {
+      if ((parseAttrs(scriptAttrs).get('type') ?? '').trim().toLowerCase() === 'application/ld+json') ldBlocks.push(scriptBody);
+    } else if (tag !== undefined) {
+      const attrs = parseAttrs(tagAttrs);
+      if (tag.toLowerCase() === 'link') {
+        const rel = (attrs.get('rel') ?? '').toLowerCase().split(/\s+/);
+        if (rel.includes('canonical')) canonicals.push(attrs.get('href') ?? '');
+      } else if ((attrs.get('property') ?? '').toLowerCase() === 'og:url') {
+        ogUrls.push(attrs.get('content') ?? '');
+      }
     }
   }
   return { canonicals, ogUrls, ldBlocks };
