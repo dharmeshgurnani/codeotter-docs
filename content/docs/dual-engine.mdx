@@ -43,7 +43,7 @@ Evaluates structured rubrics and merge-policy criteria in one fast pass (`POST /
 
 ## Auto-review
 
-**Auto-review** is on by default; turn it off in a repository's **Repository settings** (under the repository in the sidebar). Every new or updated pull request then gets a full review with scores and the review comment posted, one PR at a time, on the same poll as triage. Drafts and PRs labelled `codeotter:skip` are skipped, and each head commit is reviewed once.
+**Auto-review** is on by default; turn it off in a repository's **Repository settings** (under the repository in the sidebar). Every new or updated pull request then gets a full review with scores and the review comment posted, one PR at a time. A webhook from the git server queues the pull request as soon as it changes (see [Webhooks](/docs/docker-quickstart#webhooks)), and a catch-up poll covers missed deliveries: every 2 minutes for a provider without a recent delivery, every 15 minutes once its webhook is healthy. A failed review is retried up to 3 times, 10 minutes apart. Drafts, PRs labelled `codeotter:skip` and PRs matching your [skip rules](/docs/repo-rules#skip-rules-for-auto-review) are skipped, and each head commit is reviewed once.
 
 ## Fast triage
 

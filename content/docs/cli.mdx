@@ -35,9 +35,14 @@ node tui/codeotter.ts review --files src/cart.js,src/tax.js
 
 # Run the Model Context Protocol server for Cursor, Claude Desktop and IDEs
 node tui/codeotter.ts mcp
+
+# Or proxy a CodeOtter server's /mcp endpoint over stdio
+CODEOTTER_TOKEN=... node tui/codeotter.ts mcp --url https://codeotter.example.com --org acme
 ```
 
-`ci` exits with code `1` when a gate fails or the score is below `--min-score`, and `2` on a bad flag or unknown command.
+`ci` exits with code `1` when a gate fails or the score is below `--min-score`, and `2` on a bad flag or unknown command. `pr` takes a pull request URL or number and reviews GitHub pull requests through the GitHub CLI (`gh`).
+
+See [MCP server and plugin](/docs/mcp) for the MCP tools, the HTTP endpoint and the Claude Code and Codex plugin.
 
 ## Same engines as the web app
 

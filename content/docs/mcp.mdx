@@ -1,0 +1,115 @@
+---
+title: MCP server and plugin
+description: Run CodeOtter reviews from Claude Code, Codex and other MCP clients, over stdio or the server's HTTP endpoint, with an optional plugin.
+---
+
+CodeOtter speaks the [Model Context Protocol](https://modelcontextprotocol.io), so an MCP client can review a diff, check the merge gates or read a stored pull request review from its own tools. A client connects in one of two modes, and each mode has its own tools.
+
+| Mode | Connect with | Reviews run |
+| --- | --- | --- |
+| **Local** | The client starts `codeotter mcp` (stdio) | On your machine, with your installation's models |
+| **Server** | The client posts to `https://<your-codeotter>/mcp`, or `codeotter mcp` proxies to it | On the CodeOtter server, for the repositories the signed-in account may see |
+
+## Local mode (stdio)
+
+You need Node 22.18 or later and a clone of CodeOtter (see the [Quickstart](/docs/quickstart)). Add this to your MCP client's configuration, with the path of your clone:
+
+```json
+{
+  "mcpServers": {
+    "codeotter": {
+      "command": "node",
+      "args": ["/path/to/CodeOtter/tui/codeotter.ts", "mcp"]
+    }
+  }
+}
+```
+
+Start it from the repository you want to review: the local tools read git changes there.
+
+| Tool | What it does |
+| --- | --- |
+| `codeotter_review_local` | Reviews the working tree, the staged changes (`staged`) or the branch against a base (`base`), loads `AGENTS.md` / `CLAUDE.md` and traces outside callers. `files` limits the paths. |
+| `codeotter_check_gates` | Runs the pre-merge gates on local changes and returns a pass/fail verdict. `minScore` (0–100, default 60) is the quality threshold. |
+| `codeotter_blast_radius` | Blast radius, hotspot areas and outside callers of local changes, with no model call. |
+| `codeotter_review_diff` | Reviews a unified diff passed in `diff` (optional `title` and `body`). |
+| `codeotter_review_pr` | Fetches a pull request by URL or number (optional `repo`) and reviews it. It runs `gh pr view` and `gh pr diff`, so it needs the GitHub CLI. |
+| `codeotter_get_gates` | Lists the gates and score rubrics. |
+
+<Callout type="warn" title="There is no codeotter package on npm">
+The plugin's `.mcp.json` and the repository's `server.json` start the server with `npx -y codeotter mcp`. At 0.11.0 the repository's `package.json` is `private` and the registry has no `codeotter` package (`npm view codeotter` returns 404 on 2026-12-05), so that command fails. Start the server from your clone as above, or use the HTTP endpoint below.
+</Callout>
+
+## Server mode (HTTP)
+
+Every CodeOtter server answers MCP at `POST /mcp`: stateless JSON-RPC 2.0 over Streamable HTTP. An optional `?org=<organization>` scopes the call to one organization.
+
+```json
+{
+  "mcpServers": {
+    "codeotter": {
+      "type": "http",
+      "url": "https://codeotter.example.com/mcp?org=acme",
+      "headers": {
+        "Authorization": "Bearer ${CODEOTTER_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+- **Token**: the bearer token is the account's session token, the value of the `pr_auth` cookie the web app sets at sign-in. Treat it like a password.
+- **Access**: any role may call `/mcp`. Each call sees only the repositories its account may see, so a developer gets the repositories assigned to them (see [Accounts and roles](/docs/accounts-and-roles)).
+- **Browsers**: a request that carries an `Origin` header must match the request's `Host` (or `X-Forwarded-Host`) or the host of `APP_URL`; other origins get `403`. MCP clients that send no `Origin` are not affected.
+
+<Callout type="warn" title="No accounts, no authentication">
+While no account exists yet, in file-storage mode (no `PB_URL`) and while `PR_SCORER_RECOVERY=1` is set, a request without sign-in counts as the owner's, calls to `/mcp` included. Don't expose such an installation to the internet.
+</Callout>
+
+| Tool | What it does |
+| --- | --- |
+| `codeotter_list_repos` | Lists the onboarded repositories the account can see (optional `org`). |
+| `codeotter_review_next` | The ranked queue of open pull requests, as in [Review next](/docs/review-features#review-next). |
+| `codeotter_get_review` | The latest stored review of a pull request: scores, blast radius, gates, findings and walkthrough. `pr` is a URL or a number; add `repo` (`owner/name`) with a number. |
+| `codeotter_review_pr` | Runs the full review of an onboarded pull request, or returns the cached one. `force: true` runs it again. |
+| `codeotter_get_fix_prompts` | The [Fix with AI](/docs/review-features#fix-with-ai) prompt for every open finding of a stored review. |
+| `codeotter_get_learned_rules` | The team's [learned rules](/docs/review-features#learned-rules) for a repository (`repo` is required). |
+| `codeotter_review_diff` | Reviews a unified diff. |
+| `codeotter_get_gates` | Lists the gates and rubrics. With `repo`, it includes that repository's [custom checks](/docs/repo-rules#custom-pre-merge-checks). |
+
+### Proxy a server over stdio
+
+For a client that can only start a command, `codeotter mcp` forwards every message to a server:
+
+```bash
+CODEOTTER_URL=https://codeotter.example.com CODEOTTER_ORG=acme CODEOTTER_TOKEN=... node tui/codeotter.ts mcp
+```
+
+`--url` and `--org` do the same as `CODEOTTER_URL` and `CODEOTTER_ORG`. The token is read only from `CODEOTTER_TOKEN`. With a URL set, the client works with the server's tools: every message goes to `<url>/mcp`, a call times out after 180 seconds, and redirects are refused. The URL must start with `http://` or `https://`.
+
+## Prompts
+
+Both modes offer three prompts: `review-changes` (optional `base`), `pre-merge-gate` (optional `base` and `minScore`) and `fix-findings` (`pr` is required).
+
+## Plugin for Claude Code and Codex
+
+The repository ships a plugin in `plugins/codeotter`, installed from its marketplace files.
+
+```bash
+# Claude Code
+/plugin marketplace add dharmeshgurnani/CodeOtter
+/plugin install codeotter@codeotter
+
+# Codex
+codex plugin marketplace add dharmeshgurnani/CodeOtter
+```
+
+For Claude Code the plugin adds:
+
+- the MCP server;
+- the skills `codeotter-review`, `codeotter-gates` and `codeotter-fix`;
+- the commands `/codeotter:review`, `/codeotter:gates`, `/codeotter:blast-radius` and `/codeotter:fix`;
+- a read-only `codeotter-reviewer` subagent;
+- an opt-in hook: with `CODEOTTER_GATE_ON_PR=1`, it runs `npx -y codeotter ci --fail-on-gate` before `gh pr create` and blocks the command if that fails.
+
+At 0.11.0 the plugin's MCP entry starts the server with the `npx` command from the warning above, which fails, so add the MCP server to your client yourself as described above. The hook starts through `npx -y codeotter` too, so at 0.11.0 turning it on blocks every `gh pr create` in Claude Code: leave `CODEOTTER_GATE_ON_PR` unset until the package is on npm. To proxy a CodeOtter server instead of reviewing locally, set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry.
