@@ -5,6 +5,23 @@ description: The codeotter command line, interactive terminal UI, CI merge block
 
 CodeOtter has one CLI with an interactive terminal UI and scriptable review, CI, JSON and MCP modes. It needs Node 22.18 or later.
 
+## Install
+
+Run it from [npm](https://www.npmjs.com/package/codeotter). There is no build step.
+
+```bash
+# Run it without installing
+npx -y codeotter --help
+
+# Or install the codeotter command
+npm install -g codeotter
+codeotter --version
+```
+
+The package ships the CLI, the terminal UI and the MCP server only; the web app is not part of it. It keeps its data in `~/.codeotter` (see [Configuration](#configuration)).
+
+To run from a clone of the repository instead (see the [Quickstart](/docs/quickstart)):
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm tui
@@ -13,6 +30,8 @@ pnpm tui
 With no arguments in an interactive terminal, `codeotter` opens the TUI. `codeotter review --json` is suited to coding agents.
 
 ## Commands
+
+The examples start the CLI from a clone with `node tui/codeotter.ts`. With the npm package, run `codeotter <command>` instead, or `npx -y codeotter <command>`.
 
 ```bash
 # Browse connected repositories using the shared local backend
@@ -74,7 +93,7 @@ Use `codeotter tui --local` for staged, unstaged, base or patch review, Ask, des
 
 | Setting | Effect |
 | --- | --- |
-| `CODEOTTER_HOME` | Use an existing installation's `.env`, `config.json`, `scores/`, `.pb`, `pb_data` and `.local`. Defaults to the repository that holds `core/server.ts`. |
+| `CODEOTTER_HOME` | Use an existing installation's `.env`, `config.json`, `scores/`, `.pb`, `pb_data` and `.local`. Defaults to the repository that holds `core/server.ts` when you run from a clone, and to `~/.codeotter` when you install from npm. An npm install reads `.env` from that folder only (`~/.codeotter/.env` by default), never one in the current directory. |
 | `PB_URL`, `PR_SCORER_DATA` | Take precedence over `CODEOTTER_HOME`. |
 | `CODEOTTER_DELTA` | Path to [Delta](https://github.com/dandavison/delta) for the **Changes** tab (syntax highlighting, line numbers, wrapping). Install it with `winget install dandavison.delta` or `brew install git-delta`. Nothing downloads automatically. |
 | `CODEOTTER_IMAGE=off` | Disable the SIXEL logo in the header. |
