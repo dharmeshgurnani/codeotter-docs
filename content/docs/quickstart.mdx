@@ -1,7 +1,76 @@
 ---
 title: Quickstart
-description: Run CodeOtter locally with Node 22.18+ and pnpm, then review your first pull request.
+description: Review your first diff with one npx command on Node 22.18+, or run the web app from a clone with pnpm.
 ---
+
+CodeOtter runs two ways. The **npm package** gives you the command line, the terminal UI and the MCP server with one `npx` command: no clone and no build. The **web app** (dashboard, pull request sidebar, Settings) runs from a clone, as shown below, or from [Docker](/docs/docker-quickstart).
+
+## Run it from npm
+
+You need **Node 22.18 or later**. The npm package does not include the web app.
+
+```bash
+npx -y codeotter --version
+```
+
+This prints the installed version, for example `codeotter v0.11.1`. CodeOtter keeps its data and `.env` in `~/.codeotter`.
+
+### Review your first diff
+
+A fresh install has no model, so name one on the first review. Run it in a git repository with uncommitted changes (add `--staged` for staged changes, or `--base main` to compare with a branch):
+
+<Tabs items={['Hosted model', 'Local model (Ollama)']}>
+<Tab value="Hosted model">
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+npx -y codeotter review --provider anthropic --model claude-sonnet-5-5
+```
+
+`--provider` also takes `openai`, `minimax` and `openrouter`, with the key in `OPENAI_API_KEY`, `MINIMAX_API_KEY` or `OPENROUTER_API_KEY` (see [BYOK provider config](/docs/byok-config)).
+
+</Tab>
+<Tab value="Local model (Ollama)">
+
+```bash
+ollama pull qwen2.5-coder
+npx -y codeotter review --provider ollama
+```
+
+This talks to Ollama at `http://localhost:11434/v1` and uses `qwen2.5-coder:latest`. Pass `--base-url` or `--model` to use another endpoint or model.
+
+</Tab>
+</Tabs>
+
+The scorecard shows six 0–100 gauges, a summary and a file walkthrough. With only a language model, the model writes the scores and no merge gates are reported. Calibrated scores and the gates need a System One model (see [How it works: the dual engine](/docs/dual-engine)).
+
+### Add it to your editor (MCP)
+
+Add this to the MCP settings of Claude Code, Cursor or another MCP client that uses the `mcpServers` format. The client starts the server over stdio when it needs it:
+
+```json
+{
+  "mcpServers": {
+    "codeotter": {
+      "command": "npx",
+      "args": ["-y", "codeotter", "mcp"]
+    }
+  }
+}
+```
+
+In Codex, run `codex mcp add codeotter -- npx -y codeotter mcp` instead.
+
+The MCP tools take their model from the installation, not from flags, so put one in `~/.codeotter/.env`. This example points at the local Ollama model from the tab above and needs no key:
+
+```bash
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL=qwen2.5-coder:latest
+```
+
+`LLM_BASE_URL` is any OpenAI-compatible endpoint. A hosted one, such as OpenRouter (`https://openrouter.ai/api/v1`), also needs `LLM_API_KEY`. CodeOtter sends `temperature: 0.2` on this route, except to Claude 5 model ids, so use a model that accepts it. Without a model, a review tool call fails with `No model configured`. The [MCP page](/docs/mcp) lists the tools.
+
+## Run the web app from a clone
 
 You need **Node 22.18 or later** and **pnpm**. For GitHub repositories, authenticate the **GitHub CLI** (`gh auth status`). Forgejo and Gitea use their REST APIs and do not need `gh`.
 
