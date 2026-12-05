@@ -106,7 +106,7 @@ Every key is optional. A key that the file sets wins over the same setting in Re
 
 Unknown keys are ignored. The first 65,536 characters are read, and a file that is not a JSON object is an error whose message starts with `.codeotter.json:`.
 
-The file is read from the base repository at the pull request's **base branch**, never from the head. A pull request, from a fork or not, cannot loosen the rules it is reviewed under.
+By default the file is read from the base repository at the pull request's **base branch**; the [Rules source](#rules-source) setting can also read the head of a same-repository pull request. A pull request, from a fork or not, cannot loosen the rules it is reviewed under.
 
 ## Rules source
 

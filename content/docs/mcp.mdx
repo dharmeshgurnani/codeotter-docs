@@ -110,6 +110,6 @@ For Claude Code the plugin adds:
 - the skills `codeotter-review`, `codeotter-gates` and `codeotter-fix`;
 - the commands `/codeotter:review`, `/codeotter:gates`, `/codeotter:blast-radius` and `/codeotter:fix`;
 - a read-only `codeotter-reviewer` subagent;
-- an opt-in hook: with `CODEOTTER_GATE_ON_PR=1`, it runs `codeotter ci --fail-on-gate` before `gh pr create`.
+- an opt-in hook: with `CODEOTTER_GATE_ON_PR=1`, it runs `npx -y codeotter ci --fail-on-gate` before `gh pr create` and blocks the command if that fails.
 
-At 0.11.0 the plugin's MCP entry starts the server with the `npx` command from the warning above, which fails, so add the MCP server to your client yourself as described above. To proxy a CodeOtter server instead of reviewing locally, set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry.
+At 0.11.0 the plugin's MCP entry starts the server with the `npx` command from the warning above, which fails, so add the MCP server to your client yourself as described above. The hook starts through `npx -y codeotter` too, so at 0.11.0 turning it on blocks every `gh pr create` in Claude Code: leave `CODEOTTER_GATE_ON_PR` unset until the package is on npm. To proxy a CodeOtter server instead of reviewing locally, set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry.
