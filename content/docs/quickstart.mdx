@@ -27,7 +27,7 @@ export ANTHROPIC_API_KEY=sk-ant-...
 npx -y codeotter review --provider anthropic --model claude-sonnet-5-5
 ```
 
-`--provider` also takes `openai`, `minimax` and `openrouter`, with the key in `OPENAI_API_KEY`, `MINIMAX_API_KEY` or `OPENROUTER_API_KEY` (see [BYOK provider config](/docs/byok-config)). `--model` takes any model id the provider offers.
+`--provider` also takes `openai`, `minimax` and `openrouter`, with the key in `OPENAI_API_KEY`, `MINIMAX_API_KEY` or `OPENROUTER_API_KEY` (see [BYOK provider config](/docs/byok-config)).
 
 </Tab>
 <Tab value="Local model (Ollama)">
@@ -46,7 +46,7 @@ The scorecard shows six 0–100 gauges, a summary and a file walkthrough. With o
 
 ### Add it to your editor (MCP)
 
-Add this to the MCP settings of Claude Code, Cursor, Codex or another MCP client. The client starts the server over stdio when it needs it:
+Add this to the MCP settings of Claude Code, Cursor or another MCP client that uses the `mcpServers` format. The client starts the server over stdio when it needs it:
 
 ```json
 {
@@ -59,15 +59,16 @@ Add this to the MCP settings of Claude Code, Cursor, Codex or another MCP client
 }
 ```
 
-The MCP tools take their model from the installation, not from flags, so put one in `~/.codeotter/.env`:
+In Codex, run `codex mcp add codeotter -- npx -y codeotter mcp` instead.
+
+The MCP tools take their model from the installation, not from flags, so put one in `~/.codeotter/.env`. This example points at the local Ollama model from the tab above and needs no key:
 
 ```bash
-LLM_BASE_URL=https://api.openai.com/v1
-LLM_MODEL=gpt-5-mini
-LLM_API_KEY=sk-...
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL=qwen2.5-coder:latest
 ```
 
-`LLM_BASE_URL` is any OpenAI-compatible endpoint, for example OpenRouter (`https://openrouter.ai/api/v1`) or a local Ollama (`http://localhost:11434/v1`, which needs no key). Without a model, a tool call fails with `No model configured`. The [MCP page](/docs/mcp) lists the tools.
+`LLM_BASE_URL` is any OpenAI-compatible endpoint. A hosted one, such as OpenRouter (`https://openrouter.ai/api/v1`), also needs `LLM_API_KEY`. CodeOtter sends `temperature: 0.2` on this route, except to Claude 5 model ids, so use a model that accepts it. Without a model, a review tool call fails with `No model configured`. The [MCP page](/docs/mcp) lists the tools.
 
 ## Run the web app from a clone
 
