@@ -73,13 +73,13 @@ CodeOtter posts reviews, inline comments and commit statuses (including `codeott
   - Data Center: a direct user grant of `REPO_WRITE` or `REPO_ADMIN`, or `PROJECT_WRITE` or `PROJECT_ADMIN` on the project. Group grants are not resolved.
 - For `/override`, only individually requested reviewers count; a requested group does not.
 - Fixed findings are resolved where Bitbucket allows it. If Cloud refuses, or Data Center is older than 8.9, CodeOtter replies in the thread instead.
-- Bitbucket Cloud repositories can be used as related repositories (code search). Data Center cannot.
+- A reply under a CodeOtter inline comment is answered in the same thread (see [Replies under inline comments](/docs/review-features#replies-under-inline-comments)). It arrives through `pullrequest:comment_created` (Cloud) or `pr:comment:added` (Data Center), so existing webhooks need no change. On Data Center, a command posted as a reply runs too.
+- Related repositories (code search) work on Cloud through workspace code search, and on Data Center through the search REST API on the configured server.
 
 ## Limitations
 
 - CodeOtter reads no reactions on Bitbucket, so thumbs up and down do not feed [learned rules](/docs/review-features#learned-rules).
-- Replies under CodeOtter's inline comments are not answered on Bitbucket yet.
 - `/fix stacked` and **Open fix PR** are not available on Bitbucket. `/fix` still posts suggestions.
-- Data Center has no code search and no issue lookup for CodeOtter.
+- Data Center code search needs Bitbucket's search server; without it a related repository shows *No code search*. Data Center has no issue lookup for CodeOtter.
 - Data Center server origins with a path are not accepted.
 - While `APP_URL` is the default `http://localhost:4747`, a Bitbucket server on another machine cannot deliver webhooks; see [Webhooks](/docs/docker-quickstart#webhooks).
