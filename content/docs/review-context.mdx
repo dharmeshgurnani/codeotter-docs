@@ -70,3 +70,22 @@ The container runs as a non-root user with 2 CPUs, 2 GB of memory, 256 processes
 - The language model, or System One with a yes/no question per target when there is no language model, picks which of the listed test targets to run. A pick outside the list is dropped.
 - Pass or fail, the exit code, the failed tests (parsed from TAP, Jest/Vitest, pytest, go and cargo output) and the end of the output go to both engines as untrusted evidence, and to a **Sandbox run** section on the review page. A run that cannot start shows its error.
 - A time-out or cancel removes the container and the temporary tree.
+
+### Head fetch per provider
+
+| Provider | Fetched from | Ref | Authorization |
+| :--- | :--- | :--- | :--- |
+| GitHub | `github.com/<owner>/<repo>.git` | `refs/pull/<n>/head`, forks included | GitHub App installation token, else the saved or `gh` token, as `x-access-token` Basic |
+| GitLab | the configured server, target project | `refs/merge-requests/<n>/head`, forks included | token as `oauth2` Basic |
+| Forgejo, Gitea | the configured server, base repository | `refs/pull/<n>/head`, forks included | `token <token>` |
+| Bitbucket Data Center | `<server>/scm/<PROJECT>/<repo>.git` | `refs/pull-requests/<n>/from`, forks included | HTTP access token as Bearer |
+| Bitbucket Cloud | `bitbucket.org`, the fork when there is one | the source branch | access token as `x-token-auth`, API token as `x-bitbucket-api-token-auth` |
+| Azure DevOps | `dev.azure.com`, the fork when there is one | the source branch | PAT as Basic |
+
+Bitbucket Cloud and Azure DevOps keep no pull request refs, so a fork's source branch is fetched from the fork with the same token, which needs read access there. A Bitbucket Cloud workspace or repository access token usually cannot read a fork in another workspace; that run shows git's error. A source branch that moved after the review started fetches a different commit, and the run does not start.
+
+### Host
+
+- The docker CLI and a daemon on the CodeOtter host. The published Docker image has no docker CLI, so a CodeOtter container cannot start sandbox runs as shipped.
+- A server behind a private CA: set `GIT_SSL_CAINFO` (or `GIT_SSL_CAPATH`, `SSL_CERT_FILE`, `SSL_CERT_DIR`) for the CodeOtter process. git gets these and nothing else from the host environment.
+- `CODEOTTER_SANDBOX_DIR`: where runs check out the head (default: the system temp directory). The Docker daemon reads this path for the bind mount, so a CodeOtter container on the host's Docker socket needs a directory mounted at the same path on both sides.
