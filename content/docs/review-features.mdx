@@ -55,7 +55,7 @@ Only people with write-level standing can trigger one, because anyone can commen
 
 With PR comment commands on, a reply from an owner, member or collaborator (write access on Forgejo and Gitea) under a CodeOtter inline comment gets an answer in the same thread from the language model, given the finding, its diff hunk and the conversation. `@codeotter remember <rule>` saves a team learning. When the model reads a reply as "intentional" or "false positive", it offers the matching `remember` line instead of saving it. CodeOtter never answers its own comments or bots.
 
-Replies work on GitHub, GitLab (diff discussions), Forgejo and Gitea; Bitbucket and Azure DevOps not yet. They are recorded in the [audit log](/docs/accounts-and-roles#audit-log) as comment commands. An existing GitHub App needs the `pull_request_review_comment` event added under the app's **Permissions & events** before replies reach CodeOtter.
+Replies work on GitHub, GitLab (diff discussions), Forgejo, Gitea, Bitbucket Cloud, Bitbucket Data Center and Azure DevOps (pull request threads). They are recorded in the [audit log](/docs/accounts-and-roles#audit-log) as comment commands. An existing GitHub App needs the `pull_request_review_comment` event added under the app's **Permissions & events** before replies reach CodeOtter.
 
 ## Suggested fixes
 
