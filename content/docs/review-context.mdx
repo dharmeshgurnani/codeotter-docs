@@ -43,7 +43,11 @@ Secret values are never put in a prompt, a comment or a stored review. A scanner
 | GitHub | GitHub code search through `gh` |
 | GitLab | Blob search |
 | Bitbucket Cloud | Workspace code search |
-| Forgejo, Gitea, Bitbucket Data Center, Azure DevOps | None: the repository shows as *No code search* |
+| Bitbucket Data Center | The search REST API on the configured server (needs Bitbucket's search server) |
+| Azure DevOps | The Code Search extension, at `almsearch.dev.azure.com` with the same token |
+| Forgejo, Gitea | None: the repository shows as *No code search* |
+
+A Bitbucket Data Center server without search, or an Azure DevOps organization without the Code Search extension, also shows *No code search*.
 
 The search is bounded to 5 symbols, 6 usages per repository and 24 in total, 8 seconds per repository and 20 seconds overall. Results are cached for 30 minutes per related repository and reviewed head commit. A repository that fails or times out is reported without failing the review.
 
