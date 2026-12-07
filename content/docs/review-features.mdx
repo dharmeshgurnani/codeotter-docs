@@ -144,6 +144,8 @@ The priority is plain arithmetic over stored model output and the pull request i
 | Changes requested / approved | +10 / −10 |
 | Waiting since the last update | +6 per day, at most 30 |
 | Over the review SLA | +15 |
+| At 75% of the review SLA | +8 |
+| No reviewer requested | +10 |
 | 50 changed lines or fewer | +5 |
 | More than 1,000 changed lines | −5 |
 | Draft | −40 |
@@ -152,7 +154,30 @@ Hover the **Priority** cell to see the terms that add up to it. A pull request w
 
 Related pull requests share a **Group** and sit together, ordered by the group's top priority: the same linked issue or Jira or Linear ticket, a base that is another open PR's head, or a shared branch prefix such as `feat/auth-1` and `feat/auth-2`.
 
-To flag pull requests that wait too long, set **Review SLA (hours)** under **Settings → Workspace → Review queue**, per organization (0 turns it off). An open, non-draft pull request older than that shows *overdue*.
+### Reviewers
+
+Each row has a **Reviewers** column, read from the pull request list the git server already returns (no extra request per pull request):
+
+| Git server | Pending requests | Who has reviewed |
+| --- | --- | --- |
+| GitHub | Requested users and teams | Latest review per person |
+| Forgejo, Gitea | Requested users and teams | Not in the list |
+| Bitbucket Cloud | Reviewers who have not approved or requested changes | Participants who approved or requested changes |
+| Bitbucket Data Center | Reviewers still *unapproved* | Reviewers who approved or marked *needs work* |
+| Azure DevOps | Reviewers (and groups) with no vote | Reviewers who voted |
+| GitLab | Assigned reviewers (all, the list does not say who reviewed) | Not in the list |
+
+CodeOtter's own inline-suggestion reviews and the author's own reviews do not count. Pending requests show as a blue badge, completed reviews green. A non-draft pull request with no reviewer requested and none reviewed shows *no reviewer* and gets +10. On Forgejo and Gitea a reviewer who has answered leaves the request list, so a pull request whose reviewers have all answered also reads as *no reviewer*.
+
+**Suggested reviewers** (Repository settings → **Review queue**, one login per line) are shown next to *no reviewer*. CodeOtter does not request them on the git server.
+
+The **Reviewer** picklist above the table filters it to pull requests waiting on one reviewer's request, or to those with **No reviewer**. The API takes the same filter: `GET /api/review-next?org=&reviewer=<login>` (`~none` for no reviewer), and `codeotter_review_next` takes a `reviewer` argument. Below it, **Reviewer workload** counts pending requests per reviewer, with how many are at risk or overdue and the oldest one.
+
+### Review SLA
+
+The review SLA is the time from opening to the first review. Set **Review SLA (hours)** under **Settings → Workspace → Review queue**, per organization (0 turns it off). A repository can override it under Repository settings → **Review queue**: leave it empty to use the organization's, or enter 0 to switch it off for that repository. The workspace page lists every repository of the organization with its SLA and suggested reviewers.
+
+An open, non-draft pull request with no review yet is *at risk* (amber) from 75% of the SLA and *overdue* (red) past it. A submitted review stops the clock where the git server reports reviews (GitHub, Bitbucket, Azure DevOps). The sidebar's **Home** item shows the active organization's overdue and at-risk counts, and the Waiting for review card on Home names them. There is no email or chat notification.
 
 ## Analytics
 
@@ -160,4 +185,6 @@ To flag pull requests that wait too long, set **Review SLA (hours)** under **Set
 
 Every finished review records an event: the language model's input and output tokens (as Anthropic, OpenAI-compatible and OpenRouter responses report them), estimated cost, duration, findings by severity, gate results, inline suggestions posted and suggestions the author applied. Suggestions posted from the review page and findings dismissed into learnings are recorded too. The cost is the provider's own figure when it sends one, otherwise a per-model price table; local models count as $0, and unknown hosted models are counted in tokens only.
 
-The report shows totals (reviews, pull requests, findings, acceptance rate, tokens, cost and review time), review volume per day (per week for 90 days), a per-repository table, findings by severity and gate failures. Events are stored in a PocketBase `analytics` collection, or in `analytics.jsonl` in file-storage mode.
+The report shows totals (reviews, pull requests, findings, acceptance rate, tokens, cost and review time), review volume per day (per week for 90 days), a per-repository table, review times, findings by severity and gate failures.
+
+**Review times** lists, per repository, the pull requests merged in the period with the median time from opening to the first review and to merge. They come from the repository's 50 most recently merged pull requests (one list request per repository, cached for ten minutes). Time to first review needs dated reviews, which only GitHub's list carries. Bitbucket Cloud reports no merge time, so its last update stands in. A repository whose server cannot be read shows *unavailable*. Events are stored in a PocketBase `analytics` collection, or in `analytics.jsonl` in file-storage mode.
