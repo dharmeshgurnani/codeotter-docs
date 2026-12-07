@@ -1,9 +1,9 @@
 ---
 title: Local GGUF & sidecar runtime
-description: Run CodeOtter with zero outbound network traffic using llama-server, ggmlc laya and the Microsoft CodeReviewer sidecar.
+description: Run CodeOtter's models on your own machine with llama-server, ggmlc laya and the Microsoft CodeReviewer sidecar.
 ---
 
-Review PRs without a single network packet leaving your machine, on an airplane or in an air-gapped data center. CodeOtter manages on-demand sidecar runtimes so System 2 prose, System 1 scoring and per-hunk comments all run locally.
+Review PRs with every model on your own machine, even on an airplane or in an air-gapped data center. CodeOtter manages on-demand sidecar runtimes so System 2 prose, System 1 scoring and per-hunk comments all run locally.
 
 ![CodeOtter offline vault](/images/offline-vault.jpg)
 
@@ -38,11 +38,11 @@ Multi-shard checkpoints are checked together by `modelReady(m)` before any revie
 
 ## GPU detection and CPU fallback
 
-On Linux, macOS and Windows the local-models manager tries runtime archives in catalog order: the GPU build (CUDA, Metal or Vulkan) first, then the CPU build. No configuration is needed. Apple Silicon picks Metal, an NVIDIA workstation picks CUDA, and a CI runner without a GPU uses the CPU build. Linux arm64 tries Vulkan before CPU.
+The local-models manager installs a runtime when you download the first model that needs it. It tries the archives that `models.json` lists for your platform in order, keeps the first one that downloads and unpacks, and moves to the next only if that one fails. For `llama-server`, Windows x64, Linux x64 and Linux arm64 list a Vulkan build before a CPU build, macOS has one build each for Apple Silicon and Intel, and Windows arm64 has a CPU build only. `ggmlc laya` has one build each for Windows x64 (Vulkan), Linux x64 (Vulkan) and Apple Silicon (Metal) and no CPU-only build; on other platforms, pick a hosted System 1 model.
 
 ## Air-gapped operation
 
-Once a model and its runtime archive are on disk, CodeOtter does not use the network unless you ask it to.
+Once a model and its runtime archive are on disk, a review calls only the local model, your code host and any issue tracker you linked. Step 4 handles the two background requests: the update check and the Watchtower image poll in the default Compose file.
 
 <Steps>
 <Step>
@@ -58,7 +58,7 @@ CodeOtter's `modelReady(m)` reports the model ready once every shard is present 
 Set `CODEOTTER_UPDATE_CHECK=0` and either remove the Watchtower service from your Compose file or pull images through an internal registry mirror.
 </Step>
 <Step>
-Run the review. Nothing leaves the host.
+Run the review. The diff goes only to the local model, and the review goes back to your code host.
 </Step>
 </Steps>
 
