@@ -42,7 +42,7 @@ The local-models manager installs a runtime when you download the first model th
 
 ## Air-gapped operation
 
-Once a model and its runtime archive are on disk, a review calls only the local model, your code host and any issue tracker you linked. Step 4 handles the two background requests: the update check and the Watchtower image poll in the default Compose file.
+Once a model and its runtime archive are on disk, a review with the default settings calls only the local model, your code host and any issue tracker you linked. If you turn on the Semgrep or Trivy analyzer for a repository, that tool also makes its own network requests, for example to download its rules or vulnerability database. Step 4 handles the two background requests: the update check and the Watchtower image poll in the default Compose file.
 
 <Steps>
 <Step>
