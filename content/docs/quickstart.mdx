@@ -82,6 +82,7 @@ You need **Node 22.18 or later** and **pnpm**. For GitHub repositories, authenti
 ```bash
 git clone https://github.com/dharmeshgurnani/CodeOtter.git
 cd CodeOtter
+pnpm install
 ```
 
 </Step>
@@ -96,25 +97,27 @@ cd CodeOtter
 pnpm dev
 ```
 
-Starts the backend, PocketBase and the Vite dev server with HMR. Open `http://localhost:5173` (proxied to `:4747`).
+Starts the backend, PocketBase and the Vite dev server with HMR. Open `http://localhost:3000` (proxied to `:4747`). Set `PORT` to use another port.
 
 </Tab>
 <Tab value="Production">
 
 ```bash
+pnpm build
 pnpm start
 ```
 
-Builds the frontend if needed and serves CodeOtter on `http://localhost:4747`.
+Builds the frontend, then serves CodeOtter on `http://localhost:4747`.
 
 </Tab>
 <Tab value="Production + PocketBase">
 
 ```bash
+pnpm build
 pnpm co:start
 ```
 
-Production mode with PocketBase started by `bin/start.sh`. This is what the Docker image runs.
+Production mode with PocketBase started by `bin/start.sh`. It needs a `pocketbase` binary on your `PATH` or in the clone's `.pb/` folder. This is what the Docker image runs.
 
 </Tab>
 </Tabs>
