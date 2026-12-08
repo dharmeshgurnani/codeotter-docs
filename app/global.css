@@ -30,3 +30,13 @@ html.analytics-banner-open {
 html.analytics-banner-open body {
   padding-bottom: var(--analytics-banner-h);
 }
+
+/* COD-960: while the banner shows, the sticky sidebar (desktop) and the drawer (mobile) end at its top edge,
+   so their footers (GitHub link, theme, Analytics choices) are not covered. */
+html.analytics-banner-open #nd-docs-layout {
+  --fd-docs-height: calc(100dvh - var(--analytics-banner-h));
+}
+
+html.analytics-banner-open #nd-sidebar-mobile {
+  bottom: var(--analytics-banner-h);
+}

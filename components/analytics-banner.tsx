@@ -43,7 +43,8 @@ export function AnalyticsBanner() {
   }, []);
 
   // While the banner shows the page keeps its height free at the bottom (global.css reads the variable and the class),
-  // so the last lines scroll above it. The banner is fixed, so nothing on screen moves.
+  // so the last lines scroll above it, and the sticky sidebar and the mobile drawer end at its top edge. The banner is
+  // fixed, so the page content does not move. It is z-50, above the mobile drawer and its overlay (both z-40).
   useEffect(() => {
     const el = ref.current;
     if (!show || !el) return;
@@ -91,7 +92,7 @@ export function AnalyticsBanner() {
         data-nosnippet
         tabIndex={-1}
         hidden={!show}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-fd-border bg-fd-background text-[13px] leading-[1.45] text-fd-foreground focus-visible:-outline-offset-3 focus-visible:outline-2 focus-visible:outline-fd-primary"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-fd-border bg-fd-background text-[13px] leading-[1.45] text-fd-foreground focus-visible:-outline-offset-3 focus-visible:outline-2 focus-visible:outline-fd-primary"
       >
         <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6">
           <div>
