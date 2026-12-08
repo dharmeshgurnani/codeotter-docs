@@ -159,11 +159,10 @@ For Claude Code the plugin adds:
 - the MCP server;
 - the skills `codeotter-review`, `codeotter-gates` and `codeotter-fix`;
 - the commands `/codeotter:review`, `/codeotter:gates`, `/codeotter:blast-radius` and `/codeotter:fix`;
-- a read-only `codeotter-reviewer` subagent;
-- an opt-in hook: with `CODEOTTER_GATE_ON_PR=1`, it runs `npx -y codeotter ci --fail-on-gate` before `gh pr create` and blocks the command if that fails.
+- a read-only `codeotter-reviewer` subagent.
 
-The plugin's MCP entry runs `npx -y codeotter mcp`, the same package as in [local mode](#local-mode-stdio), so it needs Node 22.18 or later but no clone of CodeOtter.
+The plugin's MCP entry runs `npx -y codeotter@<version> mcp`: the same package as in [local mode](#local-mode-stdio), pinned to one release. It needs Node 22.18 or later but no clone of CodeOtter.
 
-The hook runs the npm package too, and `codeotter ci` needs a model configured in the installation it uses, `~/.codeotter` for the npm package (see `CODEOTTER_HOME` in the [CLI reference](/docs/cli#configuration) and [BYOK provider config](/docs/byok-config)). Without one, `ci` fails with `No model configured: open Settings / Model provider, or pass --provider and --model`, and the hook then blocks `gh pr create`. Configure a model before you set `CODEOTTER_GATE_ON_PR=1`.
+To gate a pull request, run `npx -y codeotter ci --fail-on-gate --base <base>` before `gh pr create`. It exits with code `1` when a merge gate fails or the Quality score is below `--min-score`. `codeotter ci` needs a model configured in the installation it uses, `~/.codeotter` for the npm package (see `CODEOTTER_HOME` in the [CLI reference](/docs/cli#configuration) and [BYOK provider config](/docs/byok-config)). Without one, `ci` fails with `No model configured: open Settings / Model provider, or pass --provider and --model`.
 
-To proxy a CodeOtter server instead of reviewing locally, run [`codeotter connect`](#proxy-a-server-over-stdio) once, or set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry. A variable that is empty, or still holds a `${NAME}` the client left unexpanded, counts as unset.
+To proxy a CodeOtter server instead of reviewing locally, run [`codeotter connect`](#proxy-a-server-over-stdio) once, or set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry. Claude Code asks for these as three optional settings (server URL, organization, access token) when you enable the plugin; change them later with `/plugin configure codeotter@codeotter`. With all three empty, the plugin uses the connection saved by `codeotter connect`, or reviews locally if there is none. A variable that is empty, or still holds a `${NAME}` the client left unexpanded, counts as unset.
