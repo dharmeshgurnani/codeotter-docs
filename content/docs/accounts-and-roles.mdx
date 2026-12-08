@@ -9,7 +9,7 @@ description: Owner, admin and developer roles, invites, single sign-on, the audi
 | :--- | :--- |
 | owner | Everything, including **Settings → Workspace → Manage accounts** |
 | admin | Everything except Manage accounts |
-| developer | Home, and for the repositories assigned to the account: reviews, open pull requests, review pages, (re-)running reviews and PR tools. No Settings or Admin pages |
+| developer | Home, and for the repositories assigned to the account: reviews, open pull requests, review pages, (re-)running reviews and PR tools. Under Settings, only **Workspace → MCP connections** (their own [access tokens](/docs/mcp#create-an-access-token)); no Admin pages |
 
 ## Invites
 
@@ -46,7 +46,8 @@ Owners read an append-only record under **Settings → Workspace → Audit log**
 - sign-ins and refusals, account role and repository-access changes, and invites;
 - settings saves (the page and the fields sent; passwords, tokens, keys and secrets are stored as `••••`), model, git and auth provider changes, webhook secrets, and repositories onboarded or removed;
 - reviews posted to pull requests (by account, comment author or `auto`), and comment commands, including `/fix` and replies under inline comments;
-- Issue trackers saves, analyzer downloads and deletes, and local model downloads, switches and deletes.
+- Issue trackers saves, analyzer downloads and deletes, and local model downloads, switches and deletes;
+- [MCP access tokens](/docs/mcp#create-an-access-token) created and revoked (never the token itself).
 
 The newest 10,000 entries within 180 days are kept; change the limits with `CODEOTTER_AUDIT_MAX` and `CODEOTTER_AUDIT_DAYS`. Entries live in a PocketBase `audit` collection, or in `audit.jsonl` in file-storage mode.
 

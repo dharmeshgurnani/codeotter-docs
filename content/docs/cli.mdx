@@ -55,13 +55,20 @@ node tui/codeotter.ts review --files src/cart.js,src/tax.js
 # Run the Model Context Protocol server for Cursor, Claude Desktop and IDEs
 node tui/codeotter.ts mcp
 
-# Or proxy a CodeOtter server's /mcp endpoint over stdio
+# Save a CodeOtter server for MCP; `mcp` then proxies to it (add --local to serve this checkout)
+node tui/codeotter.ts connect https://codeotter.example.com --token cot_... --org acme
+
+# Show and test the saved connection, or forget it
+node tui/codeotter.ts connect
+node tui/codeotter.ts disconnect
+
+# Or proxy a CodeOtter server's /mcp endpoint over stdio without saving anything
 CODEOTTER_TOKEN=... node tui/codeotter.ts mcp --url https://codeotter.example.com --org acme
 ```
 
 `ci` exits with code `1` when a gate fails or the score is below `--min-score`, and `2` on a bad flag or unknown command. `pr` takes a pull request URL or number and reviews GitHub pull requests through the GitHub CLI (`gh`).
 
-See [MCP server and plugin](/docs/mcp) for the MCP tools, the HTTP endpoint and the Claude Code and Codex plugin.
+See [MCP server and plugin](/docs/mcp) for the MCP tools, the HTTP endpoint, [access tokens](/docs/mcp#create-an-access-token), [`connect`](/docs/mcp#proxy-a-server-over-stdio) and the Claude Code and Codex plugin.
 
 ## Same engines as the web app
 
@@ -84,10 +91,11 @@ The default TUI groups connected repositories under expandable organizations. Se
 | `PgUp` / `PgDn` | Scroll full details or changes |
 | `c` / `o` | Copy content / open the PR |
 | `g` / `r` | Refresh / recalculate the selected PR |
+| `m` | MCP connection: show, test, connect or disconnect the server `codeotter mcp` proxies to, and copy the `claude mcp add` and `codex mcp add` commands |
 | `Esc` | Return from Changes or stop the review queue |
 | `q` / `Ctrl-C` | Quit |
 
-Use `codeotter tui --local` for staged, unstaged, base or patch review, Ask, description, improvement, docs and changelog drafts, session settings, history and JSON export. Press `?` for local-mode keys. It uses provider environment variables or `--provider`, `--model`, `--base-url` and `--key`, with a 35,000-character diff context. Onboarding, accounts and OAuth, model downloads and publishing controls stay in the web app.
+Use `codeotter tui --local` for staged, unstaged, base or patch review, Ask, description, improvement, docs and changelog drafts, session settings, the MCP connection (`c`), history and JSON export. Press `?` for local-mode keys. It uses provider environment variables or `--provider`, `--model`, `--base-url` and `--key`, with a 35,000-character diff context. Onboarding, accounts and OAuth, model downloads and publishing controls stay in the web app.
 
 ## Configuration
 
@@ -95,6 +103,8 @@ Use `codeotter tui --local` for staged, unstaged, base or patch review, Ask, des
 | --- | --- |
 | `CODEOTTER_HOME` | Use an existing installation's `.env`, `config.json`, `scores/`, `.pb`, `pb_data` and `.local`. Defaults to the repository that holds `core/server.ts` when you run from a clone, and to `~/.codeotter` when you install from npm. An npm install reads `.env` from that folder only (`~/.codeotter/.env` by default), never one in the current directory. |
 | `PB_URL`, `PR_SCORER_DATA` | Take precedence over `CODEOTTER_HOME`. |
+| `CODEOTTER_URL`, `CODEOTTER_ORG`, `CODEOTTER_TOKEN` | Point `codeotter mcp` at a CodeOtter server, an organization and an [access token](/docs/mcp#create-an-access-token). They take precedence over the saved connection, and an empty value counts as unset. See [Proxy a server over stdio](/docs/mcp#proxy-a-server-over-stdio). |
+| `CODEOTTER_CONNECTION_FILE` | Where `codeotter connect` saves the connection. Defaults to `~/.codeotter/connection.json`. |
 | `CODEOTTER_DELTA` | Path to [Delta](https://github.com/dandavison/delta) for the **Changes** tab (syntax highlighting, line numbers, wrapping). Install it with `winget install dandavison.delta` or `brew install git-delta`. Nothing downloads automatically. |
 | `CODEOTTER_IMAGE=off` | Disable the SIXEL logo in the header. |
 

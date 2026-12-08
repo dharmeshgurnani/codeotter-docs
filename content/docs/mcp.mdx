@@ -7,8 +7,8 @@ CodeOtter speaks the [Model Context Protocol](https://modelcontextprotocol.io), 
 
 | Mode | Connect with | Reviews run |
 | --- | --- | --- |
-| **Local** | The client starts `codeotter mcp` (stdio) | On your machine, with your installation's models |
-| **Server** | The client posts to `https://<your-codeotter>/mcp`, or `codeotter mcp` proxies to it | On the CodeOtter server, for the repositories the signed-in account may see |
+| **Local** | The client starts `codeotter mcp` (stdio) while no server is connected | On your machine, with your installation's models |
+| **Server** | The client posts to `https://<your-codeotter>/mcp` with an [access token](#create-an-access-token), or `codeotter mcp` [proxies to it](#proxy-a-server-over-stdio) | On the CodeOtter server, for the repositories the token's account may see |
 
 ## Local mode (stdio)
 
@@ -31,6 +31,8 @@ To run it from a clone instead (see the [Quickstart](/docs/quickstart)), set `"c
 
 Start it from the repository you want to review: the local tools read git changes there.
 
+Once you have [connected a server](#proxy-a-server-over-stdio), `codeotter mcp` proxies to it instead. `codeotter mcp --local` serves the repository you are in anyway, whatever is saved or set in `CODEOTTER_URL`.
+
 | Tool | What it does |
 | --- | --- |
 | `codeotter_review_local` | Reviews the working tree, the staged changes (`staged`) or the branch against a base (`base`), loads `AGENTS.md` / `CLAUDE.md` and traces outside callers. `files` limits the paths. |
@@ -43,6 +45,8 @@ Start it from the repository you want to review: the local tools read git change
 ## Server mode (HTTP)
 
 Every CodeOtter server answers MCP at `POST /mcp`: stateless JSON-RPC 2.0 over Streamable HTTP. An optional `?org=<organization>` scopes the call to one organization.
+
+A client that reads an `mcpServers` JSON file takes the endpoint and an [access token](#create-an-access-token) as a header:
 
 ```json
 {
@@ -58,7 +62,15 @@ Every CodeOtter server answers MCP at `POST /mcp`: stateless JSON-RPC 2.0 over S
 }
 ```
 
-- **Token**: the bearer token is the account's session token, the value of the `pr_auth` cookie the web app sets at sign-in. Treat it like a password.
+Claude Code can add the same server from its command line:
+
+```bash
+claude mcp add --transport http codeotter https://codeotter.example.com/mcp --header "Authorization: Bearer cot_..."
+```
+
+Codex can use the stdio proxy [described below](#proxy-a-server-over-stdio); the MCP connections page prints its Codex command for you.
+
+- **Token**: send an access token as `Authorization: Bearer <token>`. The account's session token, the value of the `pr_auth` cookie the web app sets at sign-in, is also accepted. Treat either like a password.
 - **Access**: any role may call `/mcp`. Each call sees only the repositories its account may see, so a developer gets the repositories assigned to them (see [Accounts and roles](/docs/accounts-and-roles)).
 - **Browsers**: a request that carries an `Origin` header must match the request's `Host` (or `X-Forwarded-Host`) or the host of `APP_URL`; other origins get `403`. MCP clients that send no `Origin` are not affected.
 
@@ -77,15 +89,53 @@ While no account exists yet, in file-storage mode (no `PB_URL`) and while `PR_SC
 | `codeotter_review_diff` | Reviews a unified diff. |
 | `codeotter_get_gates` | Lists the gates and rubrics. With `repo`, it includes that repository's [custom checks](/docs/repo-rules#custom-pre-merge-checks). |
 
+### Create an access token
+
+Open **Settings → Workspace → MCP connections**. **Endpoint** shows the address for **Streamable HTTP** clients, built from `APP_URL`, so set `APP_URL` to the address your clients reach, and the `codeotter connect` command under **CLI (stdio)**. Under **New connection**, name the token (up to 60 characters, such as `Claude Code on laptop`) and choose **Create token**.
+
+The token starts with `cot_`. It is shown once, next to ready-to-paste setup for Claude Code, Codex and an `mcp.json` file. CodeOtter keeps only a hash of it, so copy it before you leave the page.
+
+- **Every role** can create tokens, developers included. The page is the only one under Settings that a developer sees.
+- A token acts as the account that created it, with that account's current role and repositories, and only on `/mcp`. A developer's token reaches only the repositories assigned to that developer.
+- The **Tokens** table lists each token's name, its last four characters, when it was created and when it was last used (updated at most once an hour). **Revoke** removes a token.
+- An account holds at most 20 tokens. Owners see and revoke every account's tokens; everyone else sees and revokes only their own. Creating and revoking a token is written to the [audit log](/docs/accounts-and-roles#audit-log).
+- A revoked token stops working, and so does one whose account is deleted or loses its role: `/mcp` answers `401` with `Invalid or revoked MCP token`.
+
 ### Proxy a server over stdio
 
-For a client that can only start a command, `codeotter mcp` forwards every message to a server:
+For a client that can only start a command, `codeotter mcp` forwards every message to a server. Save the server once with `codeotter connect`, using a token from [Create an access token](#create-an-access-token). The commands here call `codeotter`, so install it first with `npm install -g codeotter` (from a clone, run `node tui/codeotter.ts` instead).
 
 ```bash
-CODEOTTER_URL=https://codeotter.example.com CODEOTTER_ORG=acme CODEOTTER_TOKEN=... node tui/codeotter.ts mcp
+codeotter connect https://codeotter.example.com --token cot_... --org acme
 ```
 
-`--url` and `--org` do the same as `CODEOTTER_URL` and `CODEOTTER_ORG`. The token is read only from `CODEOTTER_TOKEN`. With a URL set, the client works with the server's tools: every message goes to `<url>/mcp`, a call times out after 180 seconds, and redirects are refused. The URL must start with `http://` or `https://`.
+`connect` first calls the server the way an MCP client does (`initialize`, then `tools/list`, each with a 15-second limit). Only if that works does it save the connection. It then prints the commands that add `codeotter mcp` to Claude Code and Codex:
+
+```bash
+claude mcp add codeotter -- codeotter mcp
+codex mcp add codeotter -- codeotter mcp
+```
+
+- **Token**: `--token <token>`, or `--token -` to read it from standard input. Without the flag, `connect` uses `CODEOTTER_TOKEN`, and in a terminal it asks for the token with the input hidden.
+- **Where it is saved**: `~/.codeotter/connection.json`, written with mode `0600` (set `CODEOTTER_CONNECTION_FILE` for another path). The file holds the server URL, the organization and the token, so the client configuration above never contains the token.
+- **Check it**: `codeotter connect` with no URL shows the saved server and organization and the token masked to its first and last four characters, then tests the connection. It exits with `1` when the server can't be reached or refuses the token.
+- **Forget it**: `codeotter disconnect` deletes the file, and `codeotter mcp` serves the repository you are in again.
+
+`codeotter mcp` takes its settings in this order:
+
+- **URL**: `--url`, then `CODEOTTER_URL`, then the saved connection. With none of them, it serves the repository you are in.
+- **Organization**: `--org`, then `CODEOTTER_ORG`, then the saved connection.
+- **Token**: `CODEOTTER_TOKEN`, then the saved connection. The `--token` flag belongs to `connect`, not to `mcp`.
+
+An empty `CODEOTTER_URL`, `CODEOTTER_ORG` or `CODEOTTER_TOKEN`, or one that still holds a `${NAME}` the client left unexpanded, counts as unset. `--local` skips all of this and serves the repository you are in. The saved token is used whenever `CODEOTTER_TOKEN` is unset, so when `--url` or `CODEOTTER_URL` names a different server than the saved one, set `CODEOTTER_TOKEN` too.
+
+To proxy without saving anything, pass the settings for one run:
+
+```bash
+CODEOTTER_URL=https://codeotter.example.com CODEOTTER_ORG=acme CODEOTTER_TOKEN=... codeotter mcp
+```
+
+`--url` and `--org` do the same as `CODEOTTER_URL` and `CODEOTTER_ORG`. A proxying `codeotter mcp` works with the server's tools: every message goes to `<url>/mcp` (a URL that already ends in `/mcp` is used as it is), a call times out after 180 seconds, and redirects are refused. The URL must start with `http://` or `https://`.
 
 ## Prompts
 
@@ -116,4 +166,4 @@ The plugin's MCP entry runs `npx -y codeotter mcp`, the same package as in [loca
 
 The hook runs the npm package too, and `codeotter ci` needs a model configured in the installation it uses, `~/.codeotter` for the npm package (see `CODEOTTER_HOME` in the [CLI reference](/docs/cli#configuration) and [BYOK provider config](/docs/byok-config)). Without one, `ci` fails with `No model configured: open Settings / Model provider, or pass --provider and --model`, and the hook then blocks `gh pr create`. Configure a model before you set `CODEOTTER_GATE_ON_PR=1`.
 
-To proxy a CodeOtter server instead of reviewing locally, set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry. An empty value counts as unset.
+To proxy a CodeOtter server instead of reviewing locally, run [`codeotter connect`](#proxy-a-server-over-stdio) once, or set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry. A variable that is empty, or still holds a `${NAME}` the client left unexpanded, counts as unset.
