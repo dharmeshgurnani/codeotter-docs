@@ -127,7 +127,7 @@ codex mcp add codeotter -- codeotter mcp
 - **Organization**: `--org`, then `CODEOTTER_ORG`, then the saved connection.
 - **Token**: `CODEOTTER_TOKEN`, then the saved connection. The `--token` flag belongs to `connect`, not to `mcp`.
 
-An empty value, or a `${NAME}` that the client left unexpanded, counts as unset. `--local` skips all of this and serves the repository you are in. The saved token is used whenever `CODEOTTER_TOKEN` is unset, so when `--url` or `CODEOTTER_URL` names a different server than the saved one, set `CODEOTTER_TOKEN` too.
+An empty `CODEOTTER_URL`, `CODEOTTER_ORG` or `CODEOTTER_TOKEN`, or one that still holds a `${NAME}` the client left unexpanded, counts as unset. `--local` skips all of this and serves the repository you are in. The saved token is used whenever `CODEOTTER_TOKEN` is unset, so when `--url` or `CODEOTTER_URL` names a different server than the saved one, set `CODEOTTER_TOKEN` too.
 
 To proxy without saving anything, pass the settings for one run:
 
@@ -166,4 +166,4 @@ The plugin's MCP entry runs `npx -y codeotter mcp`, the same package as in [loca
 
 The hook runs the npm package too, and `codeotter ci` needs a model configured in the installation it uses, `~/.codeotter` for the npm package (see `CODEOTTER_HOME` in the [CLI reference](/docs/cli#configuration) and [BYOK provider config](/docs/byok-config)). Without one, `ci` fails with `No model configured: open Settings / Model provider, or pass --provider and --model`, and the hook then blocks `gh pr create`. Configure a model before you set `CODEOTTER_GATE_ON_PR=1`.
 
-To proxy a CodeOtter server instead of reviewing locally, run [`codeotter connect`](#proxy-a-server-over-stdio) once, or set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry. An empty value, or a `${NAME}` the client leaves unexpanded, counts as unset.
+To proxy a CodeOtter server instead of reviewing locally, run [`codeotter connect`](#proxy-a-server-over-stdio) once, or set `CODEOTTER_URL` and `CODEOTTER_TOKEN` (and optionally `CODEOTTER_ORG`) in the environment of the server entry. A variable that is empty, or still holds a `${NAME}` the client left unexpanded, counts as unset.
