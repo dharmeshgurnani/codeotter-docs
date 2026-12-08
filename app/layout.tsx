@@ -1,5 +1,6 @@
 import { Inter } from 'next/font/google';
 import type { Metadata } from 'next';
+import { AnalyticsBanner } from '@/components/analytics-banner';
 import { PostHogLoader } from '@/components/posthog-loader';
 import { Provider } from '@/components/provider';
 import { siteUrl } from '@/lib/shared';
@@ -23,6 +24,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={inter.className} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
+        <AnalyticsBanner />
         <Provider>{children}</Provider>
         <PostHogLoader />
       </body>

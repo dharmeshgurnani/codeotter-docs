@@ -19,3 +19,14 @@ html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
 }
+
+/* COD-960: while the analytics banner shows, components/analytics-banner.tsx puts its height in --analytics-banner-h on
+   <html>: the page keeps that room at the bottom, so the last lines scroll above the fixed banner and a focused link
+   is not left behind it. */
+html.analytics-banner-open {
+  scroll-padding-bottom: var(--analytics-banner-h);
+}
+
+html.analytics-banner-open body {
+  padding-bottom: var(--analytics-banner-h);
+}
