@@ -27,7 +27,7 @@ export ANTHROPIC_API_KEY=sk-ant-...
 npx -y codeotter review --provider anthropic --model claude-sonnet-5-5
 ```
 
-`--provider` also takes `openai`, `minimax` and `openrouter`, with the key in `OPENAI_API_KEY`, `MINIMAX_API_KEY` or `OPENROUTER_API_KEY` (see [BYOK provider config](/docs/byok-config)).
+`--provider` also takes `openai`, `gemini`, `minimax`, `openrouter`, `groq` and `deepseek`, with the key in `OPENAI_API_KEY`, `GEMINI_API_KEY`, `MINIMAX_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY` or `DEEPSEEK_API_KEY` (see [BYOK provider config](/docs/byok-config)). With no key, the error names the variable to set.
 
 </Tab>
 <Tab value="Local model (Ollama)">
@@ -37,7 +37,7 @@ ollama pull qwen2.5-coder
 npx -y codeotter review --provider ollama
 ```
 
-This talks to Ollama at `http://localhost:11434/v1` and uses `qwen2.5-coder:latest`. Pass `--base-url` or `--model` to use another endpoint or model.
+This talks to Ollama at `http://localhost:11434/v1` and uses `qwen2.5-coder:latest`. Pass `--base-url` or `--model` to use another endpoint or model; `OLLAMA_HOST` is also read, in Ollama's own format (`127.0.0.1:11434`). If nothing answers, the error names the address and the next step (`ollama serve`).
 
 </Tab>
 </Tabs>
@@ -68,7 +68,7 @@ LLM_BASE_URL=http://localhost:11434/v1
 LLM_MODEL=qwen2.5-coder:latest
 ```
 
-`LLM_BASE_URL` is any OpenAI-compatible endpoint. A hosted one, such as OpenRouter (`https://openrouter.ai/api/v1`), also needs `LLM_API_KEY`. CodeOtter sends `temperature: 0.2` on this route, except to Claude 5 model ids, so use a model that accepts it. Without a model, a review tool call fails with `No model configured`. The [MCP page](/docs/mcp) lists the tools.
+`LLM_BASE_URL` is any OpenAI-compatible endpoint. A hosted one, such as OpenRouter (`https://openrouter.ai/api/v1`), also needs `LLM_API_KEY`. CodeOtter sends `temperature: 0.2` on this route, except to Claude 5, OpenAI GPT-5 and later, and o-series model ids, which refuse it. Without a model, a review tool call fails with `No model configured`. The [MCP page](/docs/mcp) lists the tools.
 
 ## Run the web app from a clone
 

@@ -18,14 +18,17 @@ CodeOtter is self-hosted, so every provider it talks to is a connection your tea
 
 CodeOtter runs a [dual engine](/docs/dual-engine): a language model (System 2) that writes the review, and a deterministic rubric engine (System 1, `POST /v1/systemone`) that returns the six 0–100 gauges and the nine merge gates. Either can be hosted or local, and you choose each engine once for the whole installation.
 
-## The four providers
+## Hosted providers
 
 **Settings → System → Model provider** has one row per engine. Open the settings of the Language model row, pick the provider (Anthropic for Claude), paste the key and save:
 
 - **Claude**: Claude Opus or Sonnet via `ANTHROPIC_API_KEY`.
-- **OpenAI**: GPT-class models via `OPENAI_API_KEY`. Any OpenAI model id is passed through unchanged.
+- **OpenAI**: GPT-class models via `OPENAI_API_KEY` (default `gpt-6.2-sol`). Any OpenAI model id is passed through unchanged. CodeOtter leaves `temperature` out for GPT-5 and later and o-series models, which refuse it.
+- **Google Gemini**: `gemini-2.5-flash` or `gemini-2.5-pro` via `GEMINI_API_KEY`.
 - **MiniMax**: MiniMax-M3 or MiniMax-M2.5 through the MiniMax API, using the key issued by MiniMax (`MINIMAX_API_KEY`).
 - **OpenRouter**: one `OPENROUTER_API_KEY` for every model OpenRouter routes to, including Claude, OpenAI and MiniMax, on one bill. Use it to switch System 2 providers without re-entering credentials.
+- **Groq**: `openai/gpt-oss-120b` via `GROQ_API_KEY`.
+- **DeepSeek**: `deepseek-flash` or `deepseek-v4-pro` via `DEEPSEEK_API_KEY`.
 
 Paste the key and save it; the **Language model** row shows **Key saved**. Click **Test** to send one short prompt and see whether the model answers.
 

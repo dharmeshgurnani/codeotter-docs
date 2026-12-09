@@ -66,7 +66,7 @@ node tui/codeotter.ts disconnect
 CODEOTTER_TOKEN=... node tui/codeotter.ts mcp --url https://codeotter.example.com --org acme
 ```
 
-`ci` exits with code `1` when a gate fails or the score is below `--min-score`, and `2` on a bad flag or unknown command. `pr` takes a pull request URL or number and reviews GitHub pull requests through the GitHub CLI (`gh`).
+`ci` exits with code `1` when a gate fails or the score is below `--min-score`, and `2` on a usage error: an unknown flag (with a `did you mean` hint), a stray argument, an unknown `--provider` name, or a `--min-score` outside 0-100. Options that take a value accept both `--min-score 60` and `--min-score=60`; `--files` takes a comma-separated list. With `--json`, a run with no changes prints `{"empty":true,"summary":"No changes detected."}` and exits `0`. Colours need a terminal unless `FORCE_COLOR` is set (`FORCE_COLOR=0` keeps them off), so set `FORCE_COLOR=1` to keep them in CI logs. `pr` takes a pull request URL or number and reviews GitHub pull requests through the GitHub CLI (`gh`); without `gh` installed it exits `1` and says how to install it.
 
 See [MCP server and plugin](/docs/mcp) for the MCP tools, the HTTP endpoint, [access tokens](/docs/mcp#create-an-access-token), [`connect`](/docs/mcp#proxy-a-server-over-stdio) and the Claude Code and Codex plugin.
 
@@ -75,7 +75,7 @@ See [MCP server and plugin](/docs/mcp) for the MCP tools, the HTTP endpoint, [ac
 - `review`, `pr`, `ci` and the MCP server run the installation's configured language and System One models through `core/server.ts`. A configured System One model owns every score and gate; `--provider` / `--model` override the language model only. Findings go through the same [self-check](/docs/review-features#self-check).
 - **Smart context** scans for outside callers and checks cross-file contract safety.
 - **Pre-merge gates** (title, description, security, complexity, tests, documentation, scope and [repository guidelines](/docs/repository-guidelines)) are answered by the System One model, and are absent without one.
-- Works offline with local `llama.cpp` / Ollama, or with hosted keys (Claude, OpenAI, MiniMax, OpenRouter).
+- Works offline with local `llama.cpp` / Ollama, or with hosted keys (Claude, OpenAI, Gemini, MiniMax, OpenRouter, Groq, DeepSeek).
 
 ## The TUI
 
