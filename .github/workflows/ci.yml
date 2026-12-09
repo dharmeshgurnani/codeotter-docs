@@ -9,6 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  # Pages are synced from the product repo's docs/ folder (see sync-docs.yml), so edits
+  # made here would be overwritten by the next sync.
+  content-guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Pages must be edited in the product repo
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- content/docs public/images)
+          if [ -n "$changed" ]; then
+            echo "::error::These files are synced from https://github.com/dharmeshgurnani/CodeOtter/tree/main/docs. Edit them there instead:"
+            echo "$changed"
+            exit 1
+          fi
+
   build:
     runs-on: ubuntu-latest
     steps:
