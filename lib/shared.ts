@@ -10,11 +10,13 @@ export const docsContentRoute = '/llms.mdx/docs';
 // The product repository (header GitHub link).
 export const productRepo = 'https://github.com/dharmeshgurnani/CodeOtter';
 
-// This docs repository ("Edit on GitHub" links).
+// Where page sources live ("Edit on GitHub" links). Pages are written in the public
+// product repo's docs/ folder and synced into content/docs by .github/workflows/sync-docs.yml.
 export const gitConfig = {
   user: 'dharmeshgurnani',
-  repo: 'codeotter-docs',
+  repo: 'CodeOtter',
   branch: 'main',
+  dir: 'docs',
 };
 
 const getContentUrl = createGetUrl(docsContentRoute);

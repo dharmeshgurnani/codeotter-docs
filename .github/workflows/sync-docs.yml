@@ -1,0 +1,89 @@
+# Pulls the published docs from the public product repo into this (private) site repo.
+#
+# Pages are written in dharmeshgurnani/CodeOtter under docs/. When docs/ changes on its
+# main branch, that repo sends a `docs-updated` repository_dispatch here. This workflow
+# validates the pages, copies them into content/docs (images into public/images),
+# builds the site, and commits the result. The push to main deploys through
+# Cloudflare Workers Builds as before. The daily schedule is a fallback in case a
+# dispatch is missed.
+name: Sync docs from CodeOtter
+
+on:
+  repository_dispatch:
+    types: [docs-updated]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-docs
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch docs/ from the product repo
+        uses: actions/checkout@v7
+        with:
+          repository: dharmeshgurnani/CodeOtter
+          ref: main
+          path: .product
+          persist-credentials: false
+          sparse-checkout: |
+            docs
+            .github/scripts/docs-check
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # Same check the product repo runs on pull requests: Fumadocs MDX only,
+      # no import/export, no {expressions}, no unknown components.
+      - name: Validate docs
+        run: |
+          npm ci --prefix .product/.github/scripts/docs-check --no-audit --no-fund
+          node .product/.github/scripts/docs-check/check-docs.mjs .product/docs
+
+      - name: Copy pages and images into the site
+        run: |
+          mkdir -p content/docs public/images
+          rsync -a --delete --exclude /README.md --exclude /images/ .product/docs/ content/docs/
+          if [ -d .product/docs/images ]; then
+            rsync -a --delete .product/docs/images/ public/images/
+          fi
+          git add -A content/docs public/images
+          if git diff --cached --quiet; then
+            echo "Docs are already up to date."
+            echo "CHANGED=false" >> "$GITHUB_ENV"
+          else
+            git diff --cached --stat
+            echo "CHANGED=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the site with the new pages
+        if: env.CHANGED == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run types:check
+          npm run build
+          npm run check:seo
+
+      - name: Commit and push
+        if: env.CHANGED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git -C .product rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: sync from CodeOtter@${sha}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
