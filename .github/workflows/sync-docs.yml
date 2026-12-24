@@ -37,6 +37,8 @@ jobs:
           ref: main
           path: .product
           persist-credentials: false
+          # Full history: scripts/last-modified.mjs reads each page's last commit date.
+          fetch-depth: 0
           sparse-checkout: |
             docs
             .github/scripts/docs-check
@@ -60,7 +62,8 @@ jobs:
           if [ -d .product/docs/images ]; then
             rsync -a --delete .product/docs/images/ public/images/
           fi
-          git add -A content/docs public/images
+          node scripts/last-modified.mjs .product content/last-modified.json
+          git add -A content/docs public/images content/last-modified.json
           if git diff --cached --quiet; then
             echo "Docs are already up to date."
             echo "CHANGED=false" >> "$GITHUB_ENV"
