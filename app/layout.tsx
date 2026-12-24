@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { AnalyticsBanner } from '@/components/analytics-banner';
 import { PostHogLoader } from '@/components/posthog-loader';
 import { Provider } from '@/components/provider';
-import { siteUrl } from '@/lib/shared';
+import { siteDescription, siteUrl } from '@/lib/shared';
 import './global.css';
 
 const inter = Inter({
@@ -16,8 +16,7 @@ export const metadata: Metadata = {
     template: '%s | CodeOtter Docs',
     default: 'CodeOtter Docs',
   },
-  description:
-    'Documentation for CodeOtter, the self-hosted AI pull request reviewer: Docker deployment, BYOK providers, local GGUF models, CI triage and the CLI.',
+  description: siteDescription,
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
