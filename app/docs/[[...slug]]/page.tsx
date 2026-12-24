@@ -5,15 +5,20 @@ import {
   DocsPage,
   DocsTitle,
   MarkdownCopyButton,
+  PageLastUpdate,
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
-import { getMDXComponents } from '@/components/mdx';
+import { eagerFirstImage, getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { getPageImageUrl, getPageMarkdownUrl, getPageUrl, gitConfig } from '@/lib/shared';
 import { JsonLd } from '@/components/json-ld';
-import { getTechArticleJsonLd, organizationJsonLd } from '@/lib/json-ld';
+import { getBreadcrumbJsonLd, getTechArticleJsonLd, organizationJsonLd, websiteJsonLd } from '@/lib/json-ld';
+import { getLastModified } from '@/lib/last-modified';
+
+// Exposes the table of contents (and its mobile popover) as a navigation landmark.
+const tocContainer = { role: 'navigation', 'aria-label': 'On this page' };
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -22,12 +27,20 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 
   const MDX = page.data.body;
   const markdownUrl = getPageMarkdownUrl(page).url;
+  const lastModified = getLastModified(page);
 
   return (
     <>
-      <JsonLd data={getTechArticleJsonLd(page)} />
+      <JsonLd data={getTechArticleJsonLd(page, lastModified)} />
       <JsonLd data={organizationJsonLd} />
-      <DocsPage toc={page.data.toc} full={page.data.full}>
+      <JsonLd data={websiteJsonLd} />
+      {page.slugs.length > 0 && <JsonLd data={getBreadcrumbJsonLd(page)} />}
+      <DocsPage
+        toc={page.data.toc}
+        full={page.data.full}
+        tableOfContent={{ container: tocContainer }}
+        tableOfContentPopover={{ container: tocContainer }}
+      >
         <DocsTitle>{page.data.title}</DocsTitle>
         <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
         <div className="flex flex-row gap-2 items-center border-b pb-6">
@@ -42,9 +55,11 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
             components={getMDXComponents({
               // this allows you to link to other pages with relative file paths
               a: createRelativeLink(source, page),
+              img: eagerFirstImage(),
             })}
           />
         </DocsBody>
+        {lastModified && <PageLastUpdate date={lastModified} />}
       </DocsPage>
     </>
   );

@@ -1,6 +1,7 @@
-// Every page listed in sitemap.xml must carry exactly one canonical link equal
-// to its sitemap URL, an og:url equal to it, and one TechArticle plus one
-// Organization JSON-LD block.
+// Every page listed in sitemap.xml must have a <lastmod>, and carry exactly one
+// canonical link equal to its sitemap URL, an og:url equal to it, one
+// TechArticle (with image and dateModified), one Organization and one WebSite
+// JSON-LD block, and, below the docs home, one BreadcrumbList ending at the page.
 //
 //   node scripts/check-seo.mjs [outDir]          built site, default "out"
 //   node scripts/check-seo.mjs --live <origin>   deployed site
@@ -12,6 +13,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 
 const FOUNDER_URL = 'https://github.com/dharmeshgurnani';
+const DOCS_HOME = '/docs';
 const CANONICAL = '<link rel="canonical">';
 const OG_URL = '<meta property="og:url">';
 
@@ -110,11 +112,32 @@ function checkPage(loc, html) {
     if (authorUrls.length === 0 || authorUrls.some((url) => url !== FOUNDER_URL)) {
       failures.push(`TechArticle author.url is ${JSON.stringify(authorUrls)}, expected "${FOUNDER_URL}"`);
     }
+    if (typeof article.image !== 'string' || article.image === '') {
+      failures.push('TechArticle image is missing');
+    }
+    if (typeof article.dateModified !== 'string' || Number.isNaN(Date.parse(article.dateModified))) {
+      failures.push(`TechArticle dateModified is ${JSON.stringify(article.dateModified)}, expected an ISO date`);
+    }
   }
 
   const organizations = nodes.filter((node) => hasType(node, 'Organization'));
   if (organizations.length !== 1) {
     failures.push(`${organizations.length} Organization JSON-LD blocks, expected exactly 1`);
+  }
+
+  const websites = nodes.filter((node) => hasType(node, 'WebSite'));
+  if (websites.length !== 1) {
+    failures.push(`${websites.length} WebSite JSON-LD blocks, expected exactly 1`);
+  }
+
+  const breadcrumbs = nodes.filter((node) => hasType(node, 'BreadcrumbList'));
+  const expected = new URL(loc).pathname.replace(/\/+$/, '') === DOCS_HOME ? 0 : 1;
+  if (breadcrumbs.length !== expected) {
+    failures.push(`${breadcrumbs.length} BreadcrumbList JSON-LD blocks, expected ${expected}`);
+  } else if (expected === 1) {
+    const items = [breadcrumbs[0].itemListElement].flat().filter((item) => item != null);
+    const last = items.at(-1)?.item;
+    if (last !== loc) failures.push(`BreadcrumbList ends at ${JSON.stringify(last)}, expected "${loc}"`);
   }
 
   return failures;
@@ -171,9 +194,14 @@ async function main() {
     console.log(`FAIL ${subject}: ${assertion}`);
   };
 
-  const locs = sitemap.error
-    ? []
-    : [...sitemap.text.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].map((match) => decodeEntities(match[1]));
+  const entries = sitemap.error ? [] : [...sitemap.text.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);
+  const locs = [];
+  for (const entry of entries) {
+    const loc = /<loc>\s*([^<]*?)\s*<\/loc>/.exec(entry);
+    if (!loc) continue;
+    locs.push(decodeEntities(loc[1]));
+    if (!/<lastmod>\s*[^<\s][^<]*<\/lastmod>/.test(entry)) fail(decodeEntities(loc[1]), 'sitemap <url> has no <lastmod>');
+  }
   if (sitemap.error) fail(sitemapName, sitemap.error);
   else if (locs.length === 0) fail(sitemapName, 'no <loc> entries');
 
