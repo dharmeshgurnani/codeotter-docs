@@ -8,7 +8,9 @@ import { REOPEN_EVENT, SERVER_SNAPSHOT, getGate, snapshot, subscribe, type Choic
 // "Analytics choices" button reopens it. It is `hidden` in the HTML so a returning visitor never sees a flash, and
 // it is position:fixed so showing it moves nothing. Accept and Decline share ONE class string on purpose: neither is
 // the primary action. The Decline sentence is the website's (COD-1082): after a Decline PostHog's server still gives
-// the visit an ID that changes every day, so the copy never says "no stored identifier" or "no identifier".
+// the visit an ID that changes every day, so the copy never says "no stored identifier" or "no identifier". Keep the
+// copy short: on a phone the banner covers the first screen (it was 27% of a 375x812 view at five sentences), and the
+// Privacy link carries the detail.
 const LABELS: Record<Choice, string> = { accept: 'Accepted', decline: 'Declined' };
 
 const BUTTON =
@@ -94,13 +96,12 @@ export function AnalyticsBanner() {
         hidden={!show}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-fd-border bg-fd-background text-[13px] leading-[1.45] text-fd-foreground focus-visible:-outline-offset-3 focus-visible:outline-2 focus-visible:outline-fd-primary"
       >
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-2 px-4 py-2.5 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6 md:py-3.5">
           <div>
             <p className="m-0">
-              <strong className="font-semibold">Analytics on docs.codeotter.io.</strong> We use PostHog to measure visits and
-              how this site is used (pages, clicks, device, country). Accept lets it remember your browser with a
-              first-party cookie. Decline: no cookie; the visit may still be counted anonymously, with an ID that
-              changes every day. The CodeOtter app itself sends no telemetry.{' '}
+              <strong className="font-semibold">Analytics on docs.codeotter.io.</strong> PostHog measures visits (pages,
+              clicks, device, country). Accept lets it remember your browser with a first-party cookie. Decline: no
+              cookie; the visit may still be counted anonymously, with an ID that changes every day.{' '}
               <a
                 className="underline underline-offset-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-primary"
                 href="https://codeotter.io/legal/privacy/"

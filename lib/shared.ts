@@ -6,6 +6,8 @@ export const websiteUrl = 'https://codeotter.io';
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
 export const docsContentRoute = '/llms.mdx/docs';
+export const siteDescription =
+  'Documentation for CodeOtter, the self-hosted AI pull request reviewer: Docker deployment, BYOK providers, local GGUF models, CI triage and the CLI.';
 
 // The product repository (header GitHub link).
 export const productRepo = 'https://github.com/dharmeshgurnani/CodeOtter';
