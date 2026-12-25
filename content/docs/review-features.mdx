@@ -1,11 +1,11 @@
 ---
 title: Review features
-description: Review profiles, smart context, self-check, PR tools, comment commands, Fix with AI, learned rules, Review next and analytics for your pull requests.
+description: Review profiles, reviews in Indian languages, smart context, self-check, PR tools, comment commands, Fix with AI, learned rules, Review next and analytics for your pull requests.
 ---
 
 ## The review dashboard
 
-The review page is a side-by-side 30/70 layout: calibrated **0–100 gauges** on the left; on the right, the **review agent's transcript**, streamed live, the review itself, an **architecture and blast-radius Mermaid diagram** (rendered offline, with a raw-source toggle), cohort file walkthroughs and severity-ranked findings. Re-run scores or the written review independently with one click.
+From top to bottom, the review page shows the changed files, the summary, the findings, the **0–100 gauges** and merge gates next to the **review agent's transcript**, an **architecture and blast-radius Mermaid diagram** (rendered offline, with a raw-source toggle) and the [PR tools](#pr-tools). The scores and the written review can be re-run separately.
 
 While a review runs, the transcript shows what the [review agent](/docs/dual-engine#the-review-agent) is doing as it happens: its text, its reasoning when the provider sends it, each tool call and what came back. It is saved with the review. When a review fails, the transcript stays on the page under the error. Secret values that gitleaks reports are masked in it ([what is and is not masked](/docs/review-context#static-analysis)), and output that quotes a related repository is hidden from anyone who cannot open that repository.
 
@@ -13,7 +13,7 @@ While a review runs, the transcript shows what the [review agent](/docs/dual-eng
 
 - **Smart context (outside-diff impact)**: CodeOtter extracts the functions, methods and classes a diff modifies and scans files outside the diff for their callers, so a change cannot silently break an unmodified call site. On GitHub the callers come from GitHub code search: a hit counts only when it is in a code file (not Markdown, text, config or a licence) and its matched text calls the symbol (`name(`).
 - **Dynamic context**: each code hunk is extended upward to its enclosing function, method or class, read from the PR head (JS/TS, Python, Go, Rust, Java/C#, Kotlin, Swift, Ruby, PHP), and trailing context is cut to one line. Setting: **Repository settings → Review → Context above a change** (Off, 8, 16 default, 32 lines).
-- **Large pull requests**: a diff over the budget is not cut at a character count. Files in the main language go first, then other code, then docs and config, then lockfiles and generated output. A file too big to fit shows its leading hunks (at most half the budget), hunks that only delete lines are dropped, and every file left out is still named with its line counts.
+- **Large pull requests**: a diff over the budget is not cut at a character count. Files in the main language go first, then other code, then docs and config, then lockfiles and generated output. A file too big to fit shows its leading hunks (at most half the budget), hunks that only delete lines come after all added code and are shown while room is left (the rest are counted), and every file left out is still named with its line counts.
 - **Tickets, static analysis and related repositories**: Jira, Linear and GitHub Projects tickets, gitleaks, Semgrep and Trivy results, and usages in other onboarded repositories can join the context. See [Extra review context](/docs/review-context).
 - **Rules from the repository**: path filters, path instructions, skip rules, custom pre-merge checks and a `.codeotter.json` file. See [Review rules and checks](/docs/repo-rules).
 
@@ -30,6 +30,18 @@ While a review runs, the transcript shows what the [review agent](/docs/dual-eng
 The profile sets the default **Max findings** and **Self-check** and the model's instructions. A Max findings or Self-check value you moved off the profile's default is kept as set. A review keeps at most Max findings, whatever the model returns.
 
 **Minimum severity to post** (Nit, Low, Medium or High) filters what CodeOtter publishes: the posted review summary and the inline suggestions carry only findings at or above the minimum. The review page still shows all of them.
+
+## Review language
+
+**Repository settings → Review → Review language** sets the language of a repository's reviews: English (default), Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi or Odia. The language model reviews in English as before. [Sarvam](https://docs.sarvam.ai) then translates the summary, the walkthrough and each finding, and the review page, the posted comments and the check annotations show the translation. It needs a Sarvam key ([Translation](/docs/byok-config#translation)), and applies from the next review.
+
+| Translated | Stays as written |
+| --- | --- |
+| Summary, walkthrough, finding titles and explanations | Code blocks, inline code, file paths, identifiers, links and suggested changes |
+| | The "Prompt for AI agents" blocks, the [MCP server](/docs/mcp), learned rules and `/fix`, which use the English original |
+| | The agent transcript, labels, [PR tools](#pr-tools), comment replies and the CLI |
+
+The English original is stored with the translation. When Sarvam refuses or fails, the review fails with its message and nothing is posted: CodeOtter does not fall back to English.
 
 ## Self-check
 
@@ -61,7 +73,7 @@ Replies work on GitHub, GitLab (diff discussions), Forgejo, Gitea, Bitbucket Clo
 
 ## Suggested fixes
 
-Findings carry line-level `:L<line>` anchors and exact `suggestion` replacements, shown as **Suggested Fix** cards with **Copy fix** and **Post inline suggestion to GitHub** (`POST /api/review-suggestions`). Authors can then click **Commit suggestion** on GitHub. Forgejo and Gitea review comments cover one line, so they show the replacement as a code block.
+A finding can carry an exact replacement for its lines. **Copy fix** copies it, and **Post inline suggestion** (`POST /api/review-suggestions`) posts the finding on the pull request as the review produced it. Authors can then click **Commit suggestion** on GitHub. Forgejo and Gitea review comments cover one line, so they show a replacement for several lines as a code block.
 
 ## Fix with AI
 
@@ -79,10 +91,9 @@ The same prompts are available to coding agents through the [MCP server](/docs/m
 ## Team learnings and accepted fixes
 
 - **Dismiss & remember rule**: dismissing a finding stores a repository learning that is added to future language model and decision model prompts, and is recorded in the audit log. Developers add learnings only by dismissing a finding of a stored review; owners and admins can word the rule. A reply with `@codeotter remember <rule>` saves one too.
-- **Post suggestion** on the review page posts the stored finding as an inline suggestion, as the review produced it.
 - **Accepted fixes**: when a re-review finds that the author applied an earlier CodeOtter suggestion, the fix is remembered, and later reviews look for the same kinds of problems. The 10 most recent are included in reviews; the list (up to 30) is editable.
 
-Both are managed in **Repository settings** (**Settings → Manage repositories → ⚙️**): the accepted fixes under Review, and the **Learnings** table below.
+Both are managed in **Repository settings**, under the repository in the sidebar: the accepted fixes under Review, and the **Learnings** table below.
 
 ### Learned rules
 
@@ -131,6 +142,8 @@ Setting: **Resolve fixed comments** in Repository settings, on by default and ac
 **Post scores on PR**, **Add PR review as a comment** and **Post inline suggestions** are on by default and publish scorecards, review summaries and committable fixes. Comments are **updated in place** on each run instead of piling up. Findings below the [minimum severity](#review-profile-and-minimum-severity) are left out of what is posted.
 
 On GitHub, inline suggestions go out as one review. GitHub refuses the whole review if it can't place any one comment, for example on a line outside the pull request's diff, so CodeOtter then posts each suggestion as its own review, about a second apart. Only the suggestions GitHub still refuses are listed in a single PR comment, and the server log records GitHub's reason for each refusal. A rate limit or any error other than a placement refusal stops the per-suggestion retries; the rest go into the PR comment.
+
+An inline suggestion is posted once. Before posting, CodeOtter reads its own review comments and its suggestion PR comment. It skips any suggestion already there for the same file, line and title, so a new push does not repeat earlier suggestions. A suggestion that moved to another line, or whose title changed, is posted again. Suggestions that cannot be placed are added to the existing suggestion PR comment, edited in place, instead of going into a new one.
 
 With a GitHub App and its private key stored (**Create app** saves both), comments, inline reviews, triage commit statuses, PR description updates and command reactions are posted as `<app>[bot]`. A repository the app is not installed on keeps posting as the saved token, `GH_TOKEN` or the `gh` login. The GitHub row under **Settings → System → Git providers** shows who posts. The `codeotter/checks` result is a GitHub check run where the App is installed: see [Review rules and checks](/docs/repo-rules#custom-pre-merge-checks).
 

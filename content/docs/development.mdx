@@ -5,7 +5,7 @@ description: Run CodeOtter from source and run the Forgejo, Gitea and Keycloak i
 
 ## Running from source
 
-See the [Quickstart](/docs/quickstart) for `pnpm dev`, `pnpm start` and `pnpm co:start`. The backend, CLI and tests are TypeScript run directly by Node (no build step); `pnpm typecheck` is the strict type check, and `pnpm test` runs it first. Contribution guidelines live in [`CONTRIBUTING.md`](https://github.com/dharmeshgurnani/CodeOtter/blob/main/CONTRIBUTING.md).
+See the [Quickstart](/docs/quickstart) for `pnpm dev`, `pnpm start` and `pnpm co:start`. The backend, CLI and tests are TypeScript run directly by Node (no build step); `pnpm typecheck` is the strict type check, and `pnpm test` runs it first. `pnpm lint` checks that each `core/` file only does what its name allows (`*.pi.ts` imports Pi, `*.http.ts` imports Hono, `*.net.ts` calls `fetch`, `*.forge.ts` builds git server API paths) and the other rules a linter can enforce; the "Checked by a machine" table in `AGENTS.md` lists every rule with what enforces it. Contribution guidelines live in [`CONTRIBUTING.md`](https://github.com/dharmeshgurnani/CodeOtter/blob/main/CONTRIBUTING.md).
 
 ## Integration tests
 
@@ -40,42 +40,55 @@ CODEOTTER_KEYCLOAK_URL=http://localhost:8080 CODEOTTER_KEYCLOAK_ADMIN=admin:admi
 
 CI does not run it: run it by hand after changing sign-in.
 
-## Review queue model
+## Formal models
 
-`test/specs/ReviewQueue.tla` is a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) model of the review queue in `core/queue.ts` for one pull request. The TLC checker tries every order of pushes, late or lost webhooks, polls, manual reviews, failed reviews and a restart, within the limits in `ReviewQueue.cfg`, and checks that:
+`test/specs/` holds [TLA+](https://lamport.azurewebsites.net/tla/tla.html) models of four state machines. The TLC checker tries every order of steps within the limits in each `.cfg` file.
 
-- a commit is recorded as reviewed only after a review of it finished;
-- once pushes stop, the newest commit ends up reviewed or out of tries.
+| Model | Code | Checks that |
+| --- | --- | --- |
+| `ReviewQueue` | `enqueuePr()`, `drainPrQueue()`, `handlePr()`, `catchUpPoll()` in `core/queue.ts` | A commit is recorded as reviewed only after a review of it finished. While the pull request is open, once pushes stop, the newest commit ends up reviewed or out of tries. The poll's cleanup removes the record of a closed pull request only, and sends its final learned-rules feedback once per recorded review. |
+| `WebhookDelivery` | `handleWebhook()`, `remember()`, `routeWebhook()`, `saveDelivery()`, `loadDeliveries()` in `core/queue.ts` | Only a signed delivery enqueues. A delivery id enqueues once while it is remembered, and a saved id is still remembered after a restart. Only the id of a delivery that was routed, or is being routed, is remembered. Only the queue reviews, after the answer. |
+| `OutboundBreaker` | `guarded()`, `record()` in `core/outbound.net.ts` | No call is sent while the breaker is open, not even one that was already waiting. The cool-down always runs its full time, then one probe runs at a time and always frees its slot. Starts are spaced and a pause holds for later and waiting calls. |
+| `SandboxCleanup` | `runSandbox()`, `exec()`, `removeContainer()`, `stopSandboxes()`, `sweepSandboxes()` in `core/sandbox.ts` | The temp tree is always removed, and while CodeOtter runs only after its container. The container is removed after a time-out or a cancel. None runs after an exit, and the next start removes one that Docker finished creating too late for the exit. |
 
 ```bash
 pnpm test:spec
-# Also print TLC's output, with the steps that lead to the old bug:
+# Also print TLC's output, with the steps that lead to each failure:
 node test/specs/check.ts --trace
 ```
 
-It uses local Java, or Docker when there is none, and downloads the checker once to `~/.cache/codeotter`. The second run, `ReviewQueueBefore248.cfg`, must fail: it models the queue before [#248](https://github.com/dharmeshgurnani/codeotter/issues/248) and proves the model can catch that bug.
+It uses local Java, or Docker when there is none, and downloads the checker once to `~/.cache/codeotter`. Besides the passing runs there are two kinds that must fail:
 
-The model checks the design, not the TypeScript. When you change how `enqueuePr()`, `drainPrQueue()` or `handlePr()` decide what to review or record, change the model too.
+- **Broken variants**, such as `OutboundBreakerManyProbes.cfg`, switch off one guard of the code and prove the model can catch that bug. `*Before<N>.cfg` is the code before issue N was fixed, such as `ReviewQueueBefore248.cfg` for [#248](https://github.com/dharmeshgurnani/codeotter/issues/248) and `ReviewQueueBefore277.cfg` for [#277](https://github.com/dharmeshgurnani/codeotter/issues/277), when a failed review wrote back the records it had read and could restore one the cleanup had removed; `WebhookDeliveryBefore410.cfg` and `WebhookDeliveryBefore411.cfg` are the webhook handling before [#410](https://github.com/dharmeshgurnani/codeotter/issues/410) and [#411](https://github.com/dharmeshgurnani/codeotter/issues/411).
+- **Known gaps**, named `*Finding*.cfg`, check a stronger promise than the code keeps today. There are none now. When you fix one, move its invariant to the passing `.cfg` and delete the finding.
+
+The models check the design, not the TypeScript. They assume that `docker rm -f` works when the container exists, and they leave out a crash or `SIGKILL` of CodeOtter. The sandbox model also assumes that Docker has finished creating a container by the next start. When you change one of the functions above, change its model too. The queue changes `autoReviewed` and `autoReviewFailed` one pull request at a time with `store.updateSetting()`, which reads and writes under the settings lock.
 
 ## Outbound limits
 
-Every call to a git server, model provider or issue tracker goes through `core/outbound.ts`, keyed by service:
+Every call to a git server, model provider or issue tracker goes through `core/outbound.net.ts`, keyed by service:
 
 | Key | Service |
 | --- | --- |
-| `github` | GitHub REST, the `gh` CLI and GitHub Projects (with or without its own token) |
+| `github:app` | GitHub App endpoints signed with the App's JWT (installations, tokens, webhook deliveries) |
+| `github:app:<installation>` | GitHub REST and `gh` with that App installation's token |
+| `github:token` | GitHub REST and `gh` with the saved token, `GH_TOKEN` / `GITHUB_TOKEN` or the `gh` login |
+| `github:projects` | GitHub Projects with its own token (without one it goes through `gh`) |
+| `github:anon` | Unauthenticated GitHub REST |
 | `<kind>:<origin>` | Forgejo, Gitea, GitLab, Bitbucket, Bitbucket Data Center, Azure DevOps (e.g. `gitlab:https://gitlab.com`) |
 | `llm:<provider>` | The language model provider |
 | `s1:<provider>` | The decision model (System One) provider |
 | `tracker:<host>` | Jira and Linear |
+| `sso:<host>` | The identity provider's OpenID Connect discovery document |
+| `hf` | Hugging Face, for the avatars of model owners |
 
 Per key:
 
-- **Rate limits**: a `Retry-After` answer (403, 429, 503) or a spent `X-RateLimit-Remaining` / `RateLimit-Remaining` holds later calls until the reset. A wait longer than `maxWaitMs` fails at once with `<service> rate limit: try again in N s`; the review queue retries later.
-- **Circuit breaker**: `failures` consecutive 5xx, 429, network errors or time-outs open it, and calls fail at once with `<service> is failing` for `coolMs`. Then one call goes through: success closes it, failure reopens it. A 4xx answer means the service is up.
+- **Rate limits**: a `Retry-After` answer (403, 429, 503) or a spent `X-RateLimit-Remaining` / `RateLimit-Remaining` holds later calls, and calls already waiting, until the reset. A total wait longer than `maxWaitMs` fails at once with `<service> rate limit: try again in N s`; the review queue retries later.
+- **Circuit breaker**: `failures` consecutive 5xx, 429, network errors or time-outs open it, and calls fail at once with `<service> is failing` for `coolMs`. A call that was waiting for its turn fails when its wait ends. Then one call goes through: success closes it, failure reopens it. Results of calls sent before it opened do not count, but their `Retry-After` does. A 4xx answer means the service is up.
 - **Spacing**: request starts at least `minGapMs` apart.
 
-Defaults: `minGapMs: 0`, `failures: 5`, `coolMs: 30000`, `maxWaitMs: 60000`. To limit a service, add a row to `LIMITS` in `core/outbound.ts`, by full key or by family:
+Defaults: `minGapMs: 0`, `failures: 5`, `coolMs: 30000`, `maxWaitMs: 60000`. To limit a service, add a row to `LIMITS` in `core/outbound.net.ts`, by full key or by family:
 
 ```ts
 const LIMITS: Record<string, Partial<Limit>> = {
@@ -88,4 +101,4 @@ New outbound code uses `guardedFetch(key, label, url, init)`, or `guarded(key, l
 
 ## Contributing to these docs
 
-These pages live in [`dharmeshgurnani/codeotter-docs`](https://github.com/dharmeshgurnani/codeotter-docs) under `content/docs`. Every page has an **Edit on GitHub** link, and pull requests are welcome.
+These pages live in [`docs/`](https://github.com/dharmeshgurnani/CodeOtter/tree/main/docs) of the CodeOtter repository and are published when a change lands on `main`. The rules are in [`docs/README.md`](https://github.com/dharmeshgurnani/CodeOtter/blob/main/docs/README.md). Every page has an **Edit on GitHub** link, and pull requests are welcome.

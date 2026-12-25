@@ -18,13 +18,13 @@ Review PRs with every model on your own machine, even on an airplane or in an ai
 A runtime (also called a sidecar) is a small program that runs a model next to CodeOtter. CodeOtter starts the one that matches the model kind declared in `models.json`. None of them run unless a review needs them.
 
 - **`llama-server` (language model)**: the `llama.cpp` server. It runs models stored as GGUF, a common file format for local models, over an OpenAI-shaped HTTP endpoint. Used for summaries, file walkthroughs and structured findings.
-  It runs the same [review agent](/docs/dual-engine#the-review-agent) as a hosted model. Qwen2.5-Coder 1.5B is too small to use the file tools well, so it reviews the diff alone; expect short, shallow reviews from it.
+  It runs the same [review agent](/docs/dual-engine#the-review-agent) as a hosted model. Qwen2.5-Coder 1.5B is too small to use the file tools well, so it reviews the diff alone; expect short, shallow reviews from it. The whole prompt is sized to the model's `contextChars`: the guidelines, incremental delta, git history, linked issues, learnings and path instructions together get at most half of it, each block cut at its own share, and the diff gets the rest.
 - **`ggmlc laya` (decision model)**: speaks `POST /v1/systemone`, the same rubric endpoint as a hosted decision model. Requests are chunked to `maxQuestions: 8` and the diff is sized to `contextChars` for predictable latency. Returns the six gauges and seven gates without an LLM call: the `Repository guidelines` and `Issue requirements` gates need a hosted decision model.
-- **Microsoft CodeReviewer (hunk comments)**: a Python venv runtime (`runtimes/codereviewer/serve.py`) for per-hunk review comments. Each comment is checked by the decision model, and only those it judges, with at least 0.7 confidence, to name a concrete problem become findings.
+- **Microsoft CodeReviewer (hunk comments)**: a Python venv runtime (`runtimes/codereviewer/serve.py`) for per-hunk review comments. Each comment is checked by the decision model, and only those it judges, with at least 0.7 confidence, to name a concrete problem, and not to raise something a team learning says not to flag, become findings. The decision model also rates each finding's severity. CodeReviewer writes no summary or verdict, so the review comment lists only the findings.
 
 ## Model catalog
 
-Every model in **Settings → System → Local models** is a Hugging Face repository. One click downloads the model file, its metadata and a verified-ready stamp into `PR_SCORER_DATA`.
+Every model in **Settings → System → Local models** is a Hugging Face repository. One click downloads its files into `PR_SCORER_DATA`.
 
 | Model | Engine role | Ideal for | Hugging Face |
 | :--- | :--- | :--- | :--- |
@@ -62,10 +62,10 @@ Once a model and its runtime archive are on disk, a review with the default sett
 Download the model file (`.gguf`) and the runtime archive on a build host with internet access.
 </Step>
 <Step>
-Copy them into `PR_SCORER_DATA/models/<id>/` using the exact filenames declared in `models.json` (one per `files[]` entry).
+Copy the model file to `PR_SCORER_DATA/models/` and the archive to `PR_SCORER_DATA/runtime/laya/` (decision models) or `PR_SCORER_DATA/runtime/llama/` (language models), with the file names from `models.json`. `PR_SCORER_DATA` defaults to `.local` in the CodeOtter folder.
 </Step>
 <Step>
-CodeOtter's `modelReady(m)` reports the model ready once every shard is present and matches the catalog checksum.
+The model counts as ready when its file is there. CodeOtter does not check the SHA-256 of a model file you copied, so compare it with `models.json` yourself. It checks the archive before it unpacks it.
 </Step>
 <Step>
 Set `CODEOTTER_UPDATE_CHECK=0` and either leave `autoupdate.yml` out of `COMPOSE_FILE` or pull images through an internal registry mirror.
